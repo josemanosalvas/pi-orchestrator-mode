@@ -118,7 +118,7 @@ export const FLAGS = {
 export function defaultConfig(): PlanExecuteConfig {
 	return {
 		enabled: true,
-		bashGuard: "allowlist",
+		bashGuard: "off",
 		observeCommands: [...DEFAULT_OBSERVE_COMMANDS],
 		planDisabledTools: [],
 		planSearchTools: true,

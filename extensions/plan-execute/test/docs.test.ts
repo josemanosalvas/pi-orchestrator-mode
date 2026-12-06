@@ -55,7 +55,7 @@ const ENV_SAMPLE: Record<keyof PlanExecuteConfig, string | undefined> = {
 	enabled: "0",
 	planner: "p/m",
 	executor: "p/m",
-	bashGuard: "off",
+	bashGuard: "allowlist",
 	observeCommands: undefined,
 	planDisabledTools: undefined,
 	planSearchTools: "0",

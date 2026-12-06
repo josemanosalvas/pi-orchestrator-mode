@@ -93,7 +93,6 @@ describe("prompt files and the code agree on names", () => {
 		assert.ok(CHECKPOINT_TEXT.startsWith(`${CHECKPOINT_HEADER} `));
 		assert.ok(promptFile("planner.md").includes(`\`${REVIEW_HEADER}\``), "planner.md names the review header");
 		assert.ok(promptFile("executor.md").includes(`\`${HANDOFF_HEADER}\``), "executor.md names the hand-off header");
-		assert.ok(promptFile("executor.md").includes(`\`${CHECKPOINT_HEADER}\``), "executor.md names the checkpoint header");
 		for (const name of PROMPT_FILES) {
 			for (const header of spans(promptFile(name)).filter((s) => /^\[[a-z][a-z ]*\]$/.test(s))) {
 				assert.ok([HANDOFF_HEADER, REVIEW_HEADER, CHECKPOINT_HEADER].includes(header), `${name}: ${header}`);

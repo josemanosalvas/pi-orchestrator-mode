@@ -75,7 +75,7 @@ describe("config", () => {
 		assert.deepEqual(config.planner, { provider: "p", model: "big", thinking: "high" });
 		assert.deepEqual(config.executor, { provider: "p", model: "small" });
 		assert.equal(config.reviewEveryToolCalls, 10);
-		assert.equal(config.bashGuard, "allowlist");
+		assert.equal(config.bashGuard, "off");
 		assert.deepEqual(planDisabledTools(config), ["write", "edit", "mcp__x__write"]);
 	});
 	it("env overrides the file; flags override env", () => {

@@ -30,6 +30,7 @@ import {
 	CHECKPOINT_MESSAGE_TYPE,
 	checkTransitionStart,
 	classifyRunStart,
+	checkpointRefusal,
 	countExecutorToolCall,
 	DONE_ENTRY_TYPE,
 	dropPending,
@@ -42,6 +43,7 @@ import {
 	type PendingTransition,
 	type Phase,
 	PLAN_TOOL,
+	noteAssistantMessage,
 	restoreFromBranch,
 	REVIEW_MESSAGE_TYPE,
 	REVIEW_TOOL,
@@ -484,6 +486,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 		const message = event.message;
 		if (message.role !== "assistant") return;
 		currentBatch = message.content.filter((block) => block.type === "toolCall").map((block) => block.name);
+		state = noteAssistantMessage(state);
 		if (!telemetry.enabled) return;
 		record(ctx, {
 			type: "assistant_message",
@@ -520,6 +523,8 @@ export default function planExecute(pi: ExtensionAPI): void {
 			}
 			return;
 		}
+		const refusal = checkpointRefusal(state, event.toolName);
+		if (refusal) return { block: true, reason: refusal };
 		if (state.interruptRequested) {
 			return {
 				block: true,

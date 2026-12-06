@@ -127,12 +127,12 @@
       "id": "ext-pi",
       "harness": "pi",
       "protocol": true,
-      "prompt_version": 2,
+      "prompt_version": 3,
       "prompt_sha256": {
         "bash-guard/allowlist.md": "7d4027086ebd6e3783448d97da1dd8daf46b7d1fcbc7f1f3368625f0e9c6eb99",
         "bash-guard/off.md": "f7fb06fe6bb2c2cabc408e38491e39c34a12030fb252146c3eab26085989ce15",
-        "executor.md": "1ad2adf06455b4a395a248251c2c3e9958bb48642e091e828cac5f05ce8e92d4",
-        "planner.md": "de197ed84647ca2b189d433f6221372171d9c72d23dfab97efd12225dbb76762"
+        "executor.md": "bd099e47a2ac37d14a17fd087adf804436e9146dc3e3eedc64106b131cdcf41d",
+        "planner.md": "f6829586f625bb8aa1878fc29d8431b9aa0158315a238c0c13f546b51723820d"
       },
       "baseline": "base-pi",
       "planner": "$planner",

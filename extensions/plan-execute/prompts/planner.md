@@ -57,7 +57,7 @@ request means. Spell out:
 
 ## Hand-off
 
-You hand off by calling `exit_plan_mode` with the plan, as the only tool call in that message.
+You hand off by calling `exit_plan_mode` with the plan.
 From then on the executor works from two things: the plan and this conversation. Your private
 reasoning does not carry over, so write into the plan everything the executor needs.
 

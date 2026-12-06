@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { BashGuardMode, PromptOverrides } from "./config.ts";
-import type { ImageAttachment, ReviewTrigger } from "./state.ts";
+import { REVIEW_TOOL, type ImageAttachment, type ReviewTrigger } from "./state.ts";
 
 /** Tag of the system-prompt section this extension owns. */
 export const PROMPT_SECTION = "plan_execute_protocol";
@@ -117,4 +117,4 @@ export function reviewMessage(input: ReviewMessageInput): string {
 	return lines.join("\n");
 }
 
-export const CHECKPOINT_TEXT = `${CHECKPOINT_HEADER} Scheduled review: finish the step you are on, then call request_plan_review with a progress report (done, observed, left, decision needed). Do not start a new step first.`;
+export const CHECKPOINT_TEXT = `${CHECKPOINT_HEADER} Scheduled review: call ${REVIEW_TOOL} now, before any other tool call, with a progress report (done, observed, left, decision needed).`;

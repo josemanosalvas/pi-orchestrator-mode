@@ -184,11 +184,11 @@ function variantArmsDir() {
   return { dir, file: join(dir, 'arms.json'), promptFile: join(dir, 'prompts', 'planner-variant.md'), promptText };
 }
 
-test('arms: an external file adds arms; prompt paths are relative to it; public ext-pi carries prompt_version 2', () => {
+test('arms: an external file adds arms; prompt paths are relative to it; public ext-pi carries prompt_version 3', () => {
   const v = variantArmsDir();
   try {
     const pub = loadArms(undefined, { armsFile: null });
-    assert.equal(pub.arms.find((a) => a.id === 'ext-pi').prompt_version, 2);
+    assert.equal(pub.arms.find((a) => a.id === 'ext-pi').prompt_version, 3);
     assert.equal(pub.arms.find((a) => a.id === 'ext-pi-variant'), undefined);
     const cfg = loadArms(undefined, { armsFile: v.file });
     const arm = cfg.arms.find((a) => a.id === 'ext-pi-variant');

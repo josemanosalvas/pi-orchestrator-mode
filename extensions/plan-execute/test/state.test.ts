@@ -7,12 +7,14 @@ import {
 	abortStaleRun,
 	afterSettle,
 	beginDispatch,
+	checkpointRefusal,
 	checkTransitionStart,
 	classifyRunStart,
 	countExecutorToolCall,
 	dropPending,
 	enterRun,
 	initialState,
+	noteAssistantMessage,
 	onSettled,
 	onUserInput,
 	restoreFromBranch,
@@ -174,6 +176,23 @@ describe("scheduled review counting", () => {
 	it("does not steer when a hand-back is already pending", () => {
 		const s = onUserInput(executing(), "x", [], true).state;
 		assert.equal(countExecutorToolCall(s, "bash", 1).steer, false);
+	});
+});
+
+describe("checkpoint gate", () => {
+	it("refuses every tool but the hand-back from the first assistant message after the steer", () => {
+		const steered = countExecutorToolCall(executing(), "bash", 1).state;
+		assert.equal(steered.checkpointDue, "sent");
+		assert.equal(checkpointRefusal(steered, "bash"), null, "calls already in flight when the steer was sent still run");
+		const gated = noteAssistantMessage(steered);
+		assert.match(checkpointRefusal(gated, "edit") ?? "", /request_plan_review/);
+		assert.equal(checkpointRefusal(gated, "request_plan_review"), null);
+	});
+	it("opens again when the next run starts, and never applies while planning", () => {
+		const gated = noteAssistantMessage(countExecutorToolCall(executing(), "bash", 1).state);
+		assert.equal(checkpointRefusal(enterRun(gated, { kind: "plan", planKind: "review" }), "bash"), null);
+		assert.equal(checkpointRefusal(enterRun(gated, { kind: "execute" }), "bash"), null);
+		assert.equal(noteAssistantMessage(on()).checkpointDue, false);
 	});
 });
 

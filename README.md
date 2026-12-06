@@ -53,7 +53,7 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 | | Pi extension | Skill |
 |---|---|---|
 | The executor sees | The whole conversation | Only the planner's brief ([template](skills/plan-execute/brief-template.md)) |
-| Read-only planning | Enforced: no `write` or `edit`, and `bash` behind an allowlist | By instruction only |
+| Read-only planning | Enforced: no `write` or `edit`; `bash` behind an allowlist if `bashGuard` is `allowlist` | By instruction only |
 | The user writes mid-run | The run stops and the planner reviews | The planner answers and can cancel the child |
 | Scheduled review after N tool calls | Optional | No |
 

@@ -12,7 +12,7 @@ The configuration file is `<agent-dir>/plan-execute.json`, where `<agent-dir>` i
 |---|---|---|
 | `enabled` | `true` | Whether sessions start with the loop on. `/plan-execute on` and `off` change it for the session. |
 | `planner`, `executor` | required | `provider` and `model` as `pi --list-models` names them, and optionally `thinking`: `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Sign in with `pi auth login <provider>`; `pi auth check --provider <provider>` verifies it. |
-| `bashGuard` | `"allowlist"` | `allowlist`: the planner's `bash` runs only what [the guard](#the-bash-guard) accepts. `off`: no check. |
+| `bashGuard` | `"off"` | `off`: no check. `allowlist`: the planner's `bash` runs only what [the guard](#the-bash-guard) accepts. |
 | `observeCommands` | common test, type-check and lint commands | Command lines the planner may run under the guard. A list you configure replaces the default; `[]` allows none. See [Observe commands](#observe-commands). |
 | `planDisabledTools` | `[]` | Tools to remove while planning, besides `write` and `edit`. Use it for MCP tools with side effects. |
 | `planSearchTools` | `true` | Turn on Pi's read-only `grep`, `find` and `ls` tools while planning. |
@@ -64,7 +64,7 @@ A hand-off tool must be the only tool call in its message. Otherwise every call 
 
 ### Review
 
-- **The executor calls `request_plan_review`**, with a report, because the plan does not fit or a `reviewEveryToolCalls` checkpoint came up.
+- **The executor calls `request_plan_review`**, with a report, because the plan does not fit or a `reviewEveryToolCalls` checkpoint came up. After a checkpoint, its other tool calls are refused until it does.
 - **You write while the executor is working.** Running tool calls finish, the run stops, and the planner gets your message with a note that the work may be half done.
 
 An executor that completes the plan reports and stops; finished work is not reviewed.

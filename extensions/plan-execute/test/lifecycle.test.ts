@@ -650,6 +650,32 @@ describe("scheduled review", () => {
 	});
 });
 
+describe("scheduled review gate", () => {
+	it("refuses the executor's other tools after a checkpoint until it hands back", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW_EVERY: "1" } });
+		t.script([
+			() => reply(toolCall("exit_plan_mode", { plan: "Echo twice.\n\nRe-plan if: never." })),
+			() => reply(toolCall("bash", { command: "echo one > one.txt" })),
+			(call) => {
+				assert.match(call.messages.map(textOf).join("\n"), /\[checkpoint\]/);
+				return reply(toolCall("bash", { command: "echo two > two.txt" }));
+			},
+			(call) => {
+				const result = call.messages.filter((m) => m.role === "toolResult").pop();
+				assert.match(textOf(result), /scheduled review is due.*request_plan_review/);
+				return reply(toolCall("request_plan_review", { report: "Done: one. Observed: ok. Left: two. Decision: none." }));
+			},
+			(call) => {
+				assert.equal(call.model, PLANNER.model);
+				return reply("Enough. Complete.");
+			},
+		]);
+		await t.promptUntilDone("Echo");
+		assert.equal(existsSync(join(t.work, "one.txt")), true);
+		assert.equal(existsSync(join(t.work, "two.txt")), false, "the refused call did not run");
+	});
+});
+
 describe("scheduled review counting", () => {
 	it("counts only executed tool calls, not blocked or failed ones", async () => {
 		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW_EVERY: "2" } });
@@ -692,8 +718,8 @@ describe("scheduled review counting", () => {
 });
 
 describe("planning without a hand-off", () => {
-	it("answers a question directly and blocks writes through bash", async () => {
-		const t = await harness();
+	it("answers a question directly and blocks writes through bash (guard allowlist)", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_BASH_GUARD: "allowlist" } });
 		t.script([
 			() => reply(toolCall("bash", { command: "touch planned.txt" })),
 			(call) => {
@@ -714,8 +740,8 @@ describe("planning without a hand-off", () => {
 		assert.deepEqual(t.doneEntries().map((d) => [d.reason, d.phase]), [["completed", "plan"]]);
 	});
 
-	it("records a changed fingerprint when planning modifies the workspace (guard off)", async () => {
-		const t = await harness({ env: { PI_PLAN_EXECUTE_BASH_GUARD: "off" } });
+	it("records a changed fingerprint when planning modifies the workspace (guard off, the default)", async () => {
+		const t = await harness();
 		t.script([() => reply(toolCall("bash", { command: "echo x > sneaky.txt" })), () => reply("Done.")]);
 		await t.promptUntilDone("Look around");
 		const end = t.telemetry().find((r) => r.type === "plan_fingerprint" && r.at === "end");
@@ -1088,7 +1114,7 @@ describe("prompt files", () => {
 		t.script([
 			(call) => {
 				assertPlannerPrompt(call.system);
-				assert.ok(call.system.includes(builtinPlannerPrompt("allowlist")));
+				assert.ok(call.system.includes(builtinPlannerPrompt("off")));
 				return reply("Nothing to change.");
 			},
 		]);

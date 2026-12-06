@@ -70,6 +70,11 @@ export interface State {
 	executorToolCalls: number;
 	/** Tool-call count at which the last scheduled-review steer was sent (0 = none yet). */
 	lastCheckpointAt: number;
+	/**
+	 * A scheduled review is due: `sent` once the steer is queued, `enforced` from the first
+	 * assistant message after it, when every executor tool but the hand-back is refused.
+	 */
+	checkpointDue: false | "sent" | "enforced";
 	/** User input arrived during execution; stop after the current tool batch. */
 	interruptRequested: boolean;
 	/** A hand-off dispatched after its run settled; cleared when the run it sent starts. */
@@ -88,6 +93,7 @@ export function initialState(enabled = false): State {
 		pending: null,
 		executorToolCalls: 0,
 		lastCheckpointAt: 0,
+		checkpointDue: false,
 		interruptRequested: false,
 		inFlight: null,
 		ownAbort: false,
@@ -128,7 +134,7 @@ export function checkTransitionStart(state: State, transitionId: unknown): boole
  */
 export function enterRun(state: State, decision: RunStartDecision, transitionId?: number): State {
 	if (decision.kind === "keep") return { ...state };
-	const next: State = { ...state, pending: null, interruptRequested: false, inFlight: null, ownAbort: false };
+	const next: State = { ...state, pending: null, interruptRequested: false, inFlight: null, ownAbort: false, checkpointDue: false };
 	if (decision.kind === "plan") {
 		next.phase = "plan";
 		next.planKind = decision.planKind;
@@ -310,7 +316,18 @@ export function countExecutorToolCall(
 		steer = true;
 		lastCheckpointAt = executorToolCalls;
 	}
-	return { state: { ...state, executorToolCalls, lastCheckpointAt }, steer };
+	return { state: { ...state, executorToolCalls, lastCheckpointAt, checkpointDue: steer ? "sent" : state.checkpointDue }, steer };
+}
+
+/** An assistant message ended: one written after a checkpoint steer turns the steer into a gate. */
+export function noteAssistantMessage(state: State): State {
+	return state.checkpointDue === "sent" && state.phase === "execute" ? { ...state, checkpointDue: "enforced" } : state;
+}
+
+/** Why an executor tool call is refused while a scheduled review is due, or null when it may run. */
+export function checkpointRefusal(state: State, toolName: string): string | null {
+	if (!state.enabled || state.phase !== "execute" || state.checkpointDue !== "enforced" || toolName === REVIEW_TOOL) return null;
+	return `Not run: a scheduled review is due. Call ${REVIEW_TOOL} now with a progress report (done, observed, left, decision needed); other tools are refused until you do.`;
 }
 
 // ---------------------------------------------------------------------------

@@ -16,7 +16,7 @@ The planner can see this whole conversation and reviews your work when you hand 
 
 ## Hand back instead of improvising
 
-Call `request_plan_review`, as the only tool call in your message, when:
+Call `request_plan_review` when:
 
 - one of the plan's "Re-plan if:" signs appears;
 - a step cannot be done as written, because a file, symbol or API is not what the plan says;
@@ -31,9 +31,6 @@ finished. The report must say:
 2. what you observed, with the exact output;
 3. what is left;
 4. the decision you need.
-
-If a `[checkpoint]` message arrives, finish the step you are on, then hand back with
-`request_plan_review` and a progress report in the same format.
 
 ## Finishing
 

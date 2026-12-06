@@ -47,8 +47,8 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 
 1. Every user message opens a planning turn. The planner can read, search and run tests; by default, every change goes to the executor.
 2. The planner answers a question itself. When earlier messages already settled what to do, it hands off a one- or two-sentence plan. Otherwise it investigates the open decisions and writes a full plan: the files and functions to change, the commands that prove the work, and a "Re-plan if:" list of signs that the plan is wrong.
-3. The executor carries out the plan. It hands back when a "Re-plan if:" sign appears, a step cannot be done as written, verification fails for no obvious reason, the plan left a choice open, or something hard to undo is needed.
-4. After a hand-back, the planner hands off a corrected plan, reports that the work is done, or asks the user.
+3. The executor carries out the plan. It hands back when a step or the verification fails twice, the plan assumed something that is not so, the plan left a choice open, the work would go beyond the plan, or a "Re-plan if:" sign appears.
+4. After a hand-back, the planner hands off the remaining steps or a corrected plan that says what to undo, reports that the work is done, or asks the user.
 
 | | Pi extension | Skill |
 |---|---|---|

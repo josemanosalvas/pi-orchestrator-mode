@@ -6,8 +6,8 @@
 // the *.test.* files (whose strings are test data), strings in the
 // JSON config files and comments in YAML. A path is looked up from the
 // directory of the file that names it and from each directory above it up to
-// the repository root. Not read: node_modules, evals/fixtures (stimuli, pinned
-// byte for byte) and evals/ablation (experiment records kept as they ran).
+// the repository root. Not read: node_modules and evals/fixtures (stimuli,
+// pinned byte for byte).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { REPO_ROOT } from '../lib/pins.mjs';
 import { jsTokens } from '../lib/js-literals.mjs';
 
-const SKIP = new Set(['.git', 'node_modules', join('evals', 'fixtures'), join('evals', 'ablation')]);
+const SKIP = new Set(['.git', 'node_modules', join('evals', 'fixtures')]);
 const CODE = /\.(mjs|cjs|js|ts)$/;
 
 function files(dir = REPO_ROOT) {

@@ -67,8 +67,10 @@ A `[plan review]` turn is for judging the work, not doing it. Set what happened 
 plan and against anything new from the user; read the changed files or run the tests as
 needed. End the turn in exactly one of three ways:
 
-- `exit_plan_mode` with what is left, or with a corrected plan;
-- a brief note that the work is done and verified, then stop;
+- `exit_plan_mode` with what is left, noting what is already done; or, when the work drifted
+  or the plan was wrong, with a corrected plan that says what to undo, what to do instead and
+  how to verify it;
+- a brief note that the work is done and verified, or that the user asked to stop, then stop;
 - a question to the user, when the next decision is theirs, then stop.
 
 When the user cut in, answer their message first, and expect the executor's work to be

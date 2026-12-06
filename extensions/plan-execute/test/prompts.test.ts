@@ -100,6 +100,17 @@ describe("prompt files and the code agree on names", () => {
 		}
 	});
 
+	it("the hand-off names the hand-back tool; a review lists the ways to end it, except after a cancelled hand-off", () => {
+		assert.ok(handoffMessage("p").includes(REVIEW_TOOL));
+		assert.match(handoffMessage("p"), /<plan>\np\n<\/plan>/);
+		for (const trigger of ["executor", "scheduled", "user"] as const) {
+			const text = reviewMessage({ trigger, userText: [], userImages: [] });
+			assert.match(text, /what to undo/, trigger);
+			assert.match(text, /ask them, then stop/, trigger);
+		}
+		assert.doesNotMatch(reviewMessage({ trigger: "user", userText: ["hi"], userImages: [], cancelledHandoff: true }), /what to undo/);
+	});
+
 	it("tool names: the prompts name the hand-off tools and the plan-phase tools the code uses, and no other tool_name", () => {
 		const planner = spans(promptFile("planner.md"));
 		const executor = spans(promptFile("executor.md"));

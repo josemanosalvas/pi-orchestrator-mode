@@ -1,7 +1,6 @@
 // Invariants of the suite itself: plain Node with no npm dependencies, model
 // ids only in config, every script's usage error, and one message per task
-// whatever the arm. (evals/ablation/ is a harness under construction and is
-// not scanned.)
+// whatever the arm.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -11,12 +10,10 @@ import { join, relative } from 'node:path';
 import { CONFIG_DIR, EVALS_ROOT } from '../lib/paths.mjs';
 import { composeMessage, loadArms } from '../lib/arms.mjs';
 
-const ABLATION = join(EVALS_ROOT, 'ablation');
-
 function files(dir, keep) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
     const p = join(dir, d.name);
-    if (d.name === 'node_modules' || d.name === '.git' || p === ABLATION) return [];
+    if (d.name === 'node_modules' || d.name === '.git') return [];
     return d.isDirectory() ? files(p, keep) : keep(d.name) ? [p] : [];
   });
 }

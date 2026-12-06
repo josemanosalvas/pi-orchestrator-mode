@@ -131,8 +131,8 @@
       "prompt_sha256": {
         "bash-guard/allowlist.md": "7d4027086ebd6e3783448d97da1dd8daf46b7d1fcbc7f1f3368625f0e9c6eb99",
         "bash-guard/off.md": "f7fb06fe6bb2c2cabc408e38491e39c34a12030fb252146c3eab26085989ce15",
-        "executor.md": "1b3c44d1f8806c79f9f28027f0244c4d708997e28aae42f0875466fd1ddaf11e",
-        "planner.md": "909bdc56356990f3fdff93ee9a691d08bbe29db6ea86c4ea4deb8469ed0e1fa2"
+        "executor.md": "f322b001fa070c044644df2f2a4e5cdd9ab0378bfb93a83ca69006e5da372edd",
+        "planner.md": "c82b5aec96d8c4f2eacd128da0de43ddb3c9ec3c2fe3783bc4c95fe1becf528d"
       },
       "baseline": "base-pi",
       "planner": "$planner",

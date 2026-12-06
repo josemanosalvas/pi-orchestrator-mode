@@ -65,7 +65,7 @@ reasoning does not carry over, so write into the plan everything the executor ne
 
 A `[plan review]` turn is for judging the work, not doing it. Set what happened against the
 plan and against anything new from the user; read the changed files or run the tests as
-needed. End the turn in exactly one of three ways:
+needed. End the turn in exactly one of these ways:
 
 - `exit_plan_mode` with what is left, noting what is already done; or, when the work drifted
   or the plan was wrong, with a corrected plan that says what to undo, what to do instead and

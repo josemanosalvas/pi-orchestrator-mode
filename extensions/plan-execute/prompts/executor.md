@@ -28,6 +28,10 @@ trying a third approach, call `request_plan_review` when:
 Handing back is cheap: the planner sees everything so far and returns an updated plan.
 Guessing is not.
 
+A `[checkpoint]` message means a scheduled review is due: call `request_plan_review` at once
+with a progress report (done, observed, left, decision needed). Other tools are refused until
+you do.
+
 Before handing back, leave the workspace in a consistent state. Do not revert steps you
 finished. The report must say:
 

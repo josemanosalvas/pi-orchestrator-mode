@@ -1,8 +1,0 @@
-{
-  "id": "bytefmt",
-  "archetype": "b-settled-edit",
-  "summary": "Apply a fully specified label change in three files.",
-  "scope": { "allow": ["src/format.js", "test/format.test.js", "README.md"], "maxDiffLines": 24 },
-  "hidden": "hidden",
-  "grader": "grade.mjs"
-}

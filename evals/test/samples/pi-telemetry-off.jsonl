@@ -1,2 +1,0 @@
-{"type":"assistant_message","enabled":false,"phase":"plan","planKind":"user","transitionId":0,"provider":"anthropic","model":"claude-opus-5-5","thinking":"high","stopReason":"stop","usage":{"input":12,"output":80,"cacheRead":0,"cacheWrite":5000,"totalTokens":5092},"cost":0.03,"messageTimestamp":1768053700000,"ts":1768053700010,"sessionId":"sess-synthetic-2"}
-{"type":"workflow_done","enabled":false,"reason":"completed","phase":"plan","transitionId":0,"ts":1768053701000,"sessionId":"sess-synthetic-2"}

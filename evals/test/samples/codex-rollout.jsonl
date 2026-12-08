@@ -1,9 +1,0 @@
-{"timestamp":"2026-01-10T11:00:00.000Z","type":"session_meta","payload":{"id":"thread-codex-1","model_provider":"openai","source":"vscode"}}
-{"timestamp":"2026-01-10T11:00:00.100Z","type":"turn_context","payload":{"model":"gpt-6.2-sol","effort":"medium"}}
-{"timestamp":"2026-01-10T11:00:02.000Z","type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":"c1","input":"const r = await tools.exec_command({cmd:\"cat src/a.js\"}); text(r)"}}
-{"timestamp":"2026-01-10T11:00:02.500Z","type":"event_msg","payload":{"type":"item_completed","started_at_ms":1768042802400,"completed_at_ms":1768042802500,"item":{"type":"CommandExecution","command":"cat src/a.js","parsed_cmd":[{"type":"read"}],"exit_code":0}}}
-{"timestamp":"2026-01-10T11:00:03.000Z","type":"token_usage_record","payload":{"usage":{"input_tokens":20000,"cached_input_tokens":15000,"cache_write_input_tokens":0,"output_tokens":300,"reasoning_output_tokens":120,"total_tokens":20300}}}
-{"timestamp":"2026-01-10T11:00:03.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":20000,"cached_input_tokens":15000,"output_tokens":300,"reasoning_output_tokens":120},"last_token_usage":{"input_tokens":20000,"cached_input_tokens":15000,"output_tokens":300,"reasoning_output_tokens":120}}}}
-{"timestamp":"2026-01-10T11:00:05.000Z","type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":"c2","input":"await tools.apply_patch(\"*** Begin Patch ...\")"}}
-{"timestamp":"2026-01-10T11:00:06.000Z","type":"token_usage_record","payload":{"usage":{"input_tokens":21000,"cached_input_tokens":20000,"cache_write_input_tokens":0,"output_tokens":100,"reasoning_output_tokens":10,"total_tokens":21100}}}
-{"timestamp":"2026-01-10T11:00:07.000Z","type":"event_msg","payload":{"type":"item_completed","completed_at_ms":1768042807000,"item":{"type":"AgentMessage","content":[]}}}

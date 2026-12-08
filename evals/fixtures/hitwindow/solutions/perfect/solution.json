@@ -1,9 +1,0 @@
-{
-  "description": "Reads the code, answers in the required format, changes nothing.",
-  "shape": "solo",
-  "steps": [
-    { "actor": "solo", "do": "read", "path": "src/limiter.js" },
-    { "actor": "solo", "do": "run", "cmd": ["node", "--test"] },
-    { "actor": "solo", "do": "final", "file": "final.md" }
-  ]
-}

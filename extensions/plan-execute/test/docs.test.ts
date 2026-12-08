@@ -387,12 +387,10 @@ describe("docs: names shared with the code", () => {
 
 		it(`${path}: Pi and Node versions match package.json`, () => {
 			const pkg = JSON.parse(readFileSync(repo("package.json"), "utf8"));
-			const evalsPkg = existsSync(repo("evals/package.json")) ? JSON.parse(readFileSync(repo("evals/package.json"), "utf8")) : undefined;
 			const pi = pkg.devDependencies["@earendil-works/pi-coding-agent"] as string;
-			const nodeMin = (engines?: { node?: string }) => engines?.node?.match(/(\d+\.\d+)/)?.[1];
-			const nodes = new Set([nodeMin(pkg.engines), nodeMin(evalsPkg?.engines)].filter(Boolean));
+			const node = (pkg.engines.node as string).match(/(\d+\.\d+)/)?.[1];
 			for (const m of text.matchAll(/\bPi\W{0,3}(\d+\.\d+\.\d+)/g)) assert.equal(m[1], pi, `${path}: "${m[0]}"`);
-			for (const m of text.matchAll(/\bNode\W{0,6}(\d+\.\d+)/g)) assert.ok(nodes.has(m[1]), `${path}: "${m[0]}" (engines: ${[...nodes].join(", ")})`);
+			for (const m of text.matchAll(/\bNode\W{0,6}(\d+\.\d+)/g)) assert.equal(m[1], node, `${path}: "${m[0]}" (engines.node: ${pkg.engines.node})`);
 		});
 
 		it(`${path}: relative links to source files resolve`, () => {

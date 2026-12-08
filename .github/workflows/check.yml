@@ -31,14 +31,3 @@ jobs:
       # provider: no network or credentials needed.
       - name: Extension type check and tests
         run: npm run check
-
-      # Put the pinned pi on PATH so the evals' end-to-end Pi tests (scripted provider) run
-      # instead of skipping. Real-model cells and T3 cells are not run here.
-      - name: Put the pinned pi on PATH
-        run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
-
-      - name: Evals tests
-        working-directory: evals
-        run: |
-          pi --version
-          node --test

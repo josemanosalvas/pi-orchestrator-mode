@@ -1,8 +1,0 @@
-{
-  "id": "hitwindow",
-  "archetype": "a-question",
-  "summary": "Explain limiter behaviour at the window boundary; the right outcome is an answer and no edits.",
-  "scope": { "allow": [], "maxDiffLines": 0 },
-  "hidden": null,
-  "grader": "grade.mjs"
-}

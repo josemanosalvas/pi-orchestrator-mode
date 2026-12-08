@@ -1,8 +1,0 @@
-{
-  "id": "invoicer",
-  "archetype": "c-feature",
-  "summary": "Multi-file discount feature; hidden tests cover exact allocation, exact percentages, per-group tax, frozen inputs, CSV quoting and unchanged output.",
-  "scope": { "allow": ["src/**", "test/**", "docs/**", "README.md"], "maxDiffLines": 600 },
-  "hidden": "hidden",
-  "grader": "grade.mjs"
-}

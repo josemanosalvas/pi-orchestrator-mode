@@ -109,12 +109,12 @@
       "baseline": "base-cc",
       "planner": "$planner",
       "executor": "$executor",
-      "skill_version": 2,
+      "skill_version": 3,
       "skill_sha256": {
-        "SKILL.md": "890177efc0c055ed6b668525bf101e5a23abcc3bb2db75303af9a31e9d96f306",
-        "brief-template.md": "f35f4c67e899df38e833ca40576865d8f0e3b8eaf712c1e6252f2ca72f0c1cb9"
+        "SKILL.md": "799c979fef9624008c88dbd15189e1d90acef1fa08e044eaf0e6af6343a3422e",
+        "brief-template.md": "b5fc59035e40275fe0fd00e871080f7932984af019f1c3b7bceeadbe0e014627"
       },
-      "skill_note": "skill_version labels the text of skills/plan-execute/ (SKILL.md, brief-template.md) a run used; t3-cell.mjs collect records it from --skill-version. 0: the first runs. 1: the counted runs of 2026-11-29 (the text of commit 31dc9e9). 2: the current text, edited after those runs (commit 9df5d62) and not run yet.",
+      "skill_note": "skill_version labels the text of skills/plan-execute/ (SKILL.md, brief-template.md) a run used; t3-cell.mjs collect records it from --skill-version. 0: the first runs. 1: the counted runs of 2026-11-29 (the text of commit 31dc9e9). 2: the text edited after those runs (commit 9df5d62), not run. 3: the current text, with the hand-back rules from Antigravity's Orchestrator mode, not run yet.",
       "activation": {
         "type": "prompt-line",
         "text": "Use the plan-execute skill for this task."
@@ -127,12 +127,12 @@
       "id": "ext-pi",
       "harness": "pi",
       "protocol": true,
-      "prompt_version": 3,
+      "prompt_version": 4,
       "prompt_sha256": {
         "bash-guard/allowlist.md": "7d4027086ebd6e3783448d97da1dd8daf46b7d1fcbc7f1f3368625f0e9c6eb99",
         "bash-guard/off.md": "f7fb06fe6bb2c2cabc408e38491e39c34a12030fb252146c3eab26085989ce15",
-        "executor.md": "bd099e47a2ac37d14a17fd087adf804436e9146dc3e3eedc64106b131cdcf41d",
-        "planner.md": "f6829586f625bb8aa1878fc29d8431b9aa0158315a238c0c13f546b51723820d"
+        "executor.md": "498c4b30576eb40c0c613b37fc700f7803882c69cb1c0762594abd96abd005e3",
+        "planner.md": "c82b5aec96d8c4f2eacd128da0de43ddb3c9ec3c2fe3783bc4c95fe1becf528d"
       },
       "baseline": "base-pi",
       "planner": "$planner",

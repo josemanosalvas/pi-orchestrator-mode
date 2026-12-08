@@ -59,9 +59,11 @@ this task unless a step names them>
 - <observations, particular to this task, that would show the plan is off>
 - A step cannot be done as written: a file, symbol or API is not what this
   brief says.
-- Verification fails and the cause is not an obvious slip in your own edit.
+- A step or the verification has failed twice. The first failed attempt is
+  yours to fix; the second is the planner's: do not try a third approach.
 - You would have to choose between alternatives this brief does not decide.
-- An action that is hard to undo, outside these steps, seems needed.
+- You would edit files or do work these steps do not name, including
+  anything hard to undo.
 
 ## Rules (always)
 

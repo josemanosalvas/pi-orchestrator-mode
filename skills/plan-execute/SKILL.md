@@ -95,7 +95,9 @@ child.
      conversation or the user's rules settle it, decide and hand off the
      corrected steps. When it is the user's call (two valid behaviours, scope,
      anything hard to undo), ask and stop.
-   - Work remains or is wrong: hand off the remaining or corrected steps.
+   - Work remains: hand off the remaining steps. Work drifted or the plan
+     was wrong: hand off corrected steps that say what to undo, what to do
+     instead and how to verify it.
 
 Every later hand-off is a fresh `delegate_task` with a cumulative brief: the
 original goal, what is done (not to redo), the remaining steps, the same base.

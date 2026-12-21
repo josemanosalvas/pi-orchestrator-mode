@@ -43,7 +43,7 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 ## How it works
 
 1. Every user message goes to the planner, which can read, search and run tests.
-2. The planner answers a question itself. Otherwise it hands off a plan: the files and functions to change, the commands that prove the work, and a "Re-plan if:" list of signs that the plan is wrong.
+2. The planner answers a question itself. Otherwise it is told to make at most eight tool calls, then hand off a plan: the design, where the work belongs, how to prove it, the details left to the executor, and a "Re-plan if:" list of signs that the plan is wrong.
 3. The executor carries out the plan. It hands back when a step or the verification fails twice, the plan assumed something that is not so or left a choice open, the work would go beyond the plan, or a "Re-plan if:" sign appears.
 4. The planner then hands off a corrected plan, reports that the work is done, or asks the user.
 

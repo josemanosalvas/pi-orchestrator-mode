@@ -6,9 +6,11 @@ sections marked (always). Drop any other section that would be empty.
 A settled follow-up shrinks to a sentence of Goal, one or two Steps, and the
 Verification, plus the settled content itself (a drafted reply, an agreed
 text) copied verbatim under "Context you cannot see"; the (always) sections
-stay because they are all the child knows of its rules. A full brief fills every section, puts a check after any step
-whose order matters, and leads "Stop and report back if" with signs specific
-to this task. A cumulative brief adds "Already done" and keeps the base.
+stay because they are all the child knows of its rules. A lean brief says what
+must be true and where the work belongs, leaves the details under "Yours to
+settle", puts a check after any step whose order matters, and leads "Stop and
+report back if" with signs specific to this task. A cumulative brief adds
+"Already done" and keeps the base.
 
 ---
 
@@ -31,19 +33,24 @@ requirements, constraints, findings>
 
 <each decision, with the alternative rejected, so you keep it>
 
+## Yours to settle
+
+<details left to you, such as exact files, names and edits: settle them
+without stopping, and report what you chose>
+
 ## Already done
 
 <steps finished by an earlier run: leave them as they are>
 
 ## Steps
 
-1. <file, symbol, exact change>
+1. <what changes, and where: the file and symbol found, or what to locate>
 2. <...>
    Check: `<command>` shows `<expected output>`
 
 ## Verification (always)
 
-`<command>` → must show: `<expected output>`
+`<command, or how to find it>` → must show: `<expected output>`
 
 ## Pitfalls
 
@@ -61,9 +68,10 @@ this task unless a step names them>
   brief says.
 - A step or the verification has failed twice. The first failed attempt is
   yours to fix; the second is the planner's: do not try a third approach.
-- You would have to choose between alternatives this brief does not decide.
-- You would edit files or do work these steps do not name, including
-  anything hard to undo.
+- You would have to choose between alternatives this brief neither decides nor
+  lists under "Yours to settle".
+- You would edit files or do work that the steps do not name and "Yours to
+  settle" does not cover, or do anything hard to undo that no step names.
 
 ## Rules (always)
 
@@ -80,7 +88,7 @@ this task unless a step names them>
 
 End with these headings:
 
-- Done: <steps completed, files changed>
+- Done: <steps completed, files changed, what you settled yourself>
 - Observed: <exact output of the commands that matter>
 - Verification: <command, its output, pass or fail>
 - Left: <steps not done, or none>

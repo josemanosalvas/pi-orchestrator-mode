@@ -35,28 +35,15 @@ against the base with `git show <base>:<path>` or `git diff <base>`, never
 
 ## Planning depth
 
-Everything you read is billed at your price; the executor reads the same files
-for a fraction of it. Decide, and leave the looking-up to the executor.
-
 - **Settled**: the conversation already fixed the steps ("go with option B",
   "run the tests again", "post the reply you wrote"). Hand off straight away
   with a short brief. Investigate nothing; the executor finds mechanics such
   as call sites. Copy the settled content itself into the brief, verbatim:
   the drafted reply, the agreed wording, the option as the user approved it.
   "The reply you drafted" means nothing to a child that never saw it.
-- **Open decisions**: read only what you need to settle them: what the request
-  means, which approach to take, and where in the repository the work belongs.
-  Before a request's first hand-off, make at most eight tool calls to
-  investigate; the calls the Hand-off steps need do not count. Prefer a search
-  to a read, and read the part of a file you need, not the whole file. When the
-  eight are spent, hand off with what you know.
-
-  Then write a lean brief, for a competent engineer who cannot ask you anything
-  and who will read the code you did not. Settle the decisions
-  (interpretation, required behaviour, design, order, how success gets
-  checked) and list the details you leave open, such as exact files, names and
-  edits, under "Yours to settle". The executor stops for any open choice that
-  is not listed there.
+- Open decisions: investigate only what those decisions need, then write the
+  full brief. Make every decision (interpretation, design, APIs, order,
+  verification) for a competent engineer who cannot ask you anything.
 
 ## Hand-off
 

@@ -115,10 +115,14 @@ describe("config", () => {
 		assert.equal(nofile.source, undefined);
 	});
 	it("rejects an unknown review mode, and drops scheduled reviews when there are none", () => {
-		const load = (file: object, env: Record<string, string> = {}) => loadConfig({ agentDir: "/a", env, readFile: files({ "/a/plan-execute.json": JSON.stringify(file) }) });
+		const load = (file: object, env: Record<string, string> = {}) =>
+			loadConfig({ agentDir: "/a", env, readFile: files({ "/a/plan-execute.json": JSON.stringify(file) }) });
 		const bad = load({ review: "always" }, { PI_PLAN_EXECUTE_REVIEW: "yes" });
 		assert.equal(bad.config.review, "stuck");
-		assert.deepEqual(bad.errors.map((e) => /must be one of never, stuck, final/.test(e)), [true, true]);
+		assert.deepEqual(
+			bad.errors.map((e) => /must be one of never, stuck, final/.test(e)),
+			[true, true],
+		);
 		const never = load({ reviewEveryToolCalls: 5 }, { PI_PLAN_EXECUTE_REVIEW: "never" });
 		assert.equal(never.config.reviewEveryToolCalls, 0);
 		assert.match(never.errors.join(), /`reviewEveryToolCalls` is ignored/);

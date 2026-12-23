@@ -8,10 +8,9 @@ const SOURCES = readdirSync(here("")).filter((f) => f.endsWith(".ts"));
 const source = (file: string) => readFileSync(here(file), "utf8");
 /** Module specifiers of static imports/exports (side-effect ones too) and literal dynamic imports. */
 const specifiers = (src: string) =>
-	[
-		...src.matchAll(/^\s*(?:import|export)\s+(?:[^'"`;]*?\s+from\s+)?['"]([^'"]+)['"]/gm),
-		...src.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g),
-	].map((m) => m[1] as string);
+	[...src.matchAll(/^\s*(?:import|export)\s+(?:[^'"`;]*?\s+from\s+)?['"]([^'"]+)['"]/gm), ...src.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map(
+		(m) => m[1] as string,
+	);
 const imports = (file: string) => specifiers(source(file));
 
 describe("architecture", () => {
@@ -46,7 +45,9 @@ describe("architecture", () => {
 	it("no model id lives in shipped source, prompts or examples; models come from the user's config", () => {
 		const shipped = [
 			...SOURCES,
-			...readdirSync(here("prompts"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".md")).map((f) => `prompts/${f}`),
+			...readdirSync(here("prompts"), { recursive: true, encoding: "utf8" })
+				.filter((f) => f.endsWith(".md"))
+				.map((f) => `prompts/${f}`),
 			...readdirSync(here("examples")).map((f) => `examples/${f}`),
 		];
 		const modelId = /\b(?:claude|gpt|gemini|llama|mistral|grok|deepseek|qwen)-[\w.-]+|\b(?:opus|sonnet|haiku)-\d/gi;

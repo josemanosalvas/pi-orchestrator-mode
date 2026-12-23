@@ -209,12 +209,7 @@ export function loadConfig(input: LoadConfigInput): LoadedConfig {
 const PROMPT_PATH_KEYS = ["plannerPromptPath", "executorPromptPath"] as const;
 
 /** Read one prompt file; a missing, unreadable or empty file is an error and the built-in prompt stays. */
-function readPromptFile(
-	file: string,
-	key: string,
-	readFile: (path: string) => string | undefined,
-	errors: string[],
-): PromptOverride | undefined {
+function readPromptFile(file: string, key: string, readFile: (path: string) => string | undefined, errors: string[]): PromptOverride | undefined {
 	let text: string | undefined;
 	try {
 		text = readFile(file);

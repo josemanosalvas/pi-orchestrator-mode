@@ -186,9 +186,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
 	// One factory per call; the queue is refilled so every request goes through `respond`.
 	const refill = () =>
 		faux.setResponses(
-			Array.from({ length: 64 }, () => (context: TranscriptContext, _o: unknown, _s: unknown, model: Model<string>) =>
-				respond(context, model),
-			),
+			Array.from({ length: 64 }, () => (context: TranscriptContext, _o: unknown, _s: unknown, model: Model<string>) => respond(context, model)),
 		);
 	refill();
 
@@ -261,10 +259,28 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
 	// Minimal UI: records notify/setStatus; every other UI method is a no-op.
 	const noop = () => undefined;
 	const uiMethods = [
-		"addAutocompleteProvider", "confirm", "custom", "editor", "getAllThemes", "getEditorComponent",
-		"getTheme", "getToolsExpanded", "input", "onTerminalInput", "pasteToEditor",
-		"select", "setEditorComponent", "setFooter", "setHeader", "setHiddenThinkingLabel",
-		"setTheme", "setTitle", "setToolsExpanded", "setWidget", "setWorkingIndicator", "setWorkingMessage",
+		"addAutocompleteProvider",
+		"confirm",
+		"custom",
+		"editor",
+		"getAllThemes",
+		"getEditorComponent",
+		"getTheme",
+		"getToolsExpanded",
+		"input",
+		"onTerminalInput",
+		"pasteToEditor",
+		"select",
+		"setEditorComponent",
+		"setFooter",
+		"setHeader",
+		"setHiddenThinkingLabel",
+		"setTheme",
+		"setTitle",
+		"setToolsExpanded",
+		"setWidget",
+		"setWorkingIndicator",
+		"setWorkingMessage",
 		"setWorkingVisible",
 	];
 	const uiContext = Object.fromEntries(uiMethods.map((name) => [name, noop])) as unknown as ExtensionUIContext;
@@ -415,9 +431,7 @@ export function textOf(message: unknown): string {
 	const content = (message as { content?: unknown }).content;
 	if (typeof content === "string") return content;
 	if (Array.isArray(content)) {
-		return content
-			.map((b) => (b && typeof b === "object" && "text" in b ? String((b as { text: unknown }).text) : ""))
-			.join("\n");
+		return content.map((b) => (b && typeof b === "object" && "text" in b ? String((b as { text: unknown }).text) : "")).join("\n");
 	}
 	return "";
 }

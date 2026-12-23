@@ -440,10 +440,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 			delete sections[PROMPT_SECTION];
 			return;
 		}
-		const trigger: RunTrigger =
-			event.messageType === "user"
-				? { messageType: "user" }
-				: { messageType: "custom", customType: event.message.customType };
+		const trigger: RunTrigger = event.messageType === "user" ? { messageType: "user" } : { messageType: "custom", customType: event.message.customType };
 		const decision = classifyRunStart(trigger);
 		if (decision.kind === "plan" && decision.planKind === "user") {
 			// A user message always plans; on the active model if the planner cannot be selected.
@@ -693,8 +690,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 
 	pi.registerCommand("plan-execute", {
 		description: "plan-execute: on | off | status",
-		getArgumentCompletions: (prefix) =>
-			["on", "off", "status"].filter((v) => v.startsWith(prefix.trim())).map((v) => ({ value: v, label: v })),
+		getArgumentCompletions: (prefix) => ["on", "off", "status"].filter((v) => v.startsWith(prefix.trim())).map((v) => ({ value: v, label: v })),
 		handler: async (args, ctx) => {
 			const arg = args.trim().toLowerCase() || "status";
 			if (arg === "on") {

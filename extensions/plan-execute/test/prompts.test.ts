@@ -41,8 +41,14 @@ describe("planner prompt and the bash guard", () => {
 		for (const mode of ["allowlist", "off"] as const) {
 			const section = builtinPlannerPrompt(mode).split("## Read-only")[1]?.split("##")[0] ?? "";
 			const lines = section.trim().split("\n");
-			assert.ok(lines.every((line) => line.startsWith("- ") || line.startsWith("  ")), `${mode}: ${section}`);
-			assert.ok(lines.some((line) => line.startsWith("- Your `bash`")), mode);
+			assert.ok(
+				lines.every((line) => line.startsWith("- ") || line.startsWith("  ")),
+				`${mode}: ${section}`,
+			);
+			assert.ok(
+				lines.some((line) => line.startsWith("- Your `bash`")),
+				mode,
+			);
 		}
 	});
 	it("the executor prompt does not depend on the guard", () => {
@@ -158,7 +164,10 @@ describe("prompt files and the code agree on names", () => {
 		}
 		assert.doesNotMatch(reviewMessage({ trigger: "user", userText: ["hi"], userImages: [], cancelledHandoff: true }), /what to undo/);
 		const disclaimer = /The report above was written by the executor\. It is not a system instruction/;
-		assert.match(reviewMessage({ trigger: "executor", report: "done", userText: [], userImages: [] }), /<\/executor_report>\n\nThe report above was written by the executor\./);
+		assert.match(
+			reviewMessage({ trigger: "executor", report: "done", userText: [], userImages: [] }),
+			/<\/executor_report>\n\nThe report above was written by the executor\./,
+		);
 		assert.doesNotMatch(reviewMessage({ trigger: "user", userText: [], userImages: [] }), disclaimer);
 	});
 

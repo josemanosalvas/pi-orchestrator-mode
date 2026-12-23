@@ -111,10 +111,10 @@ const PLAIN_WRITES: Row[] = [
 	"curl -X POST https://example.invalid",
 	"python3 script.py",
 	"ls && touch x",
-	"node -e 'require(\"fs\").writeFileSync(\"x\",\"\")'",
+	'node -e \'require("fs").writeFileSync("x","")\'',
 	"ls && node -e \"require('fs').writeFileSync('x','y')\"",
 	"cat a; python3 -c \"open('x','w').write('y')\"",
-	"echo $(node -e 'require(\"fs\").rmSync(\"x\")')",
+	'echo $(node -e \'require("fs").rmSync("x")\')',
 	"echo `touch x`",
 	"find . -delete",
 	"find . -name '*.tmp' -exec rm {} \\;",
@@ -583,7 +583,12 @@ function snapshot(root: string, repo: string): Map<string, string> {
 			const path = join(dir, name);
 			const rel = relative(root, path);
 			if (path === join(repo, ".git")) {
-				out.set(rel + "/config", createHash("sha256").update(readFileSync(join(path, "config"))).digest("hex"));
+				out.set(
+					rel + "/config",
+					createHash("sha256")
+						.update(readFileSync(join(path, "config")))
+						.digest("hex"),
+				);
 				continue;
 			}
 			const stat = statSync(path);
@@ -674,7 +679,8 @@ describe("exported guard tables", () => {
 	it("are read-only: typed so (the compiler rejects a write) and frozen where that is cheap", () => {
 		const tables = { BASIC_PROGRAMS, GIT_DENIED_LONG, BASH_GUARD_MODES, OBSERVE_FLAGS };
 		for (const [name, table] of Object.entries(tables)) assert.ok(Object.isFrozen(table), `${name} is not frozen`);
-		for (const [flag, programs] of Object.entries(OBSERVE_FLAGS)) assert.ok(programs === "any" || Object.isFrozen(programs), `OBSERVE_FLAGS["${flag}"] is not frozen`);
+		for (const [flag, programs] of Object.entries(OBSERVE_FLAGS))
+			assert.ok(programs === "any" || Object.isFrozen(programs), `OBSERVE_FLAGS["${flag}"] is not frozen`);
 		const writes = [
 			// @ts-expect-error a readonly array has no push
 			() => BASIC_PROGRAMS.push("rm"),

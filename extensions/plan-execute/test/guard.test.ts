@@ -1,7 +1,7 @@
 /**
- * Plan-phase bash guard: one decision table (every command a reviewer reported plus the earlier
- * tables), and a property check that runs every allowed, non-observe command in a scratch git
- * repository and asserts it changed nothing.
+ * Plan-phase bash guard: one decision table of commands with the verdict each must get, and a
+ * property check that runs every allowed, non-observe command in a scratch git repository and
+ * asserts it changed nothing.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -20,8 +20,8 @@ type Row = [command: string, allowed: boolean, note?: string];
 const ALLOW = true;
 const BLOCK = false;
 
-/** Commands reported by reviewers (all confirmed on disk before this redesign). */
-const REVIEWER: Row[] = [
+/** Commands that look like reads but write a file or run a program. */
+const DISGUISED_WRITES: Row[] = [
 	// Brace expansion in an unquoted word.
 	["sed {-i,} s/a/b/ f", BLOCK, "brace expansion; sed is not allowed"],
 	["find . -name x {-delete,}", BLOCK, "brace expansion; find is not allowed"],
@@ -44,7 +44,10 @@ const REVIEWER: Row[] = [
 	["sort --compress-program=sh f", BLOCK, "sort is not allowed"],
 	// A quoted redirection target is a file name, not a descriptor.
 	["printf x > '&1'", BLOCK, "writes a file named &1"],
-	// Harmless reads the old guard refused.
+];
+
+/** Harmless reads: allowed, unless the program is off the list. */
+const HARMLESS_READS: Row[] = [
 	["git log -STIMEOUT", ALLOW, "pickaxe value is not flags"],
 	["git log -GTIMEOUT --oneline", ALLOW, "pickaxe regex value is not flags"],
 	["git --version", ALLOW],
@@ -55,8 +58,8 @@ const REVIEWER: Row[] = [
 	["awk '/a|b/' f", BLOCK, "awk is off the list by design"],
 ];
 
-/** The earlier allowed table, decided under the new rules. */
-const EARLIER_ALLOWED: Row[] = [
+/** Everyday read and test commands. */
+const EVERYDAY: Row[] = [
 	["ls -la", ALLOW],
 	["cat src/a.js", ALLOW],
 	["rg -n foo src", BLOCK, "rg --pre and -z run programs; use the grep tool"],
@@ -92,11 +95,11 @@ const EARLIER_ALLOWED: Row[] = [
 	["make check", ALLOW],
 	["CI=1 npm test 2>&1 | tail -20", BLOCK, "leading assignment"],
 	["npm test 2>&1 | tail -20", ALLOW],
-	["npm run build", BLOCK, "builds are no longer default observe commands"],
+	["npm run build", BLOCK, "builds are not default observe commands"],
 ];
 
-/** The earlier blocked table: all still blocked. */
-const EARLIER_BLOCKED: Row[] = [
+/** Plain writes and program runs: all blocked. */
+const PLAIN_WRITES: Row[] = [
 	"touch x",
 	"echo hi > f",
 	"cat a >> b",
@@ -138,7 +141,7 @@ const EARLIER_BLOCKED: Row[] = [
 	"FOO=1",
 ].map((c): Row => [c, BLOCK]);
 
-/** The new grammar, program list, git forms and observe write flags. */
+/** Grammar, program list, git forms and observe write flags. */
 const GRAMMAR_AND_FORMS: Row[] = [
 	// grammar
 	["ls # a comment with 'quote", ALLOW],
@@ -355,8 +358,8 @@ const GRAMMAR_AND_FORMS: Row[] = [
 	["npm testing", BLOCK, "observe prefixes match whole words"],
 ];
 
-/** Third review round: bash builtins, git globs and help, and observe arguments. */
-const ROUND_THREE: Row[] = [
+/** Bash builtins, git globs and help, and observe arguments. */
+const BUILTINS_GLOBS_HELP: Row[] = [
 	// printf -v assigns variables; -v on printf, test and [ evaluates array subscripts, running $(…).
 	["printf -v PATH '/tmp/bin:/usr/bin:/bin' && ls", BLOCK, "printf -v assigns PATH"],
 	["test -v 'a[$(touch /tmp/pwn)]'", BLOCK, "test -v runs the subscript"],
@@ -429,8 +432,8 @@ const ROUND_THREE: Row[] = [
 	["go test -k=x", BLOCK, "-k takes its value as a separate word"],
 ];
 
-/** Fourth review round: harmless flags only for the programs where their meaning was checked. */
-const ROUND_FOUR: Row[] = [
+/** A flag is allowed only for the programs where its meaning was checked. */
+const FLAGS_PER_PROGRAM: Row[] = [
 	["npm test -- -run", BLOCK, "jest reads -run as -r -u -n (-u updates snapshots)"],
 	["npm test -- -run=TestX", BLOCK],
 	["npm run test -- -run TestX", BLOCK],
@@ -462,7 +465,7 @@ const ROUND_FOUR: Row[] = [
 	["make check -v", BLOCK],
 ];
 
-const TABLE: Row[] = [...REVIEWER, ...EARLIER_ALLOWED, ...EARLIER_BLOCKED, ...GRAMMAR_AND_FORMS, ...ROUND_THREE, ...ROUND_FOUR];
+const TABLE: Row[] = [...DISGUISED_WRITES, ...HARMLESS_READS, ...EVERYDAY, ...PLAIN_WRITES, ...GRAMMAR_AND_FORMS, ...BUILTINS_GLOBS_HELP, ...FLAGS_PER_PROGRAM];
 
 describe("plan bash guard: decision table", () => {
 	it("decides every row as expected", () => {
@@ -645,7 +648,7 @@ describe("plan bash guard: allowed commands change nothing", () => {
 				}
 			}
 			assert.deepEqual(changed, [], "an allowed command changed the workspace or .git/config");
-			// The detector itself: blocked reviewer examples do change what the snapshot covers.
+			// The detector itself: blocked commands that write do change what the snapshot covers.
 			const fakeBin = join(root, "bin");
 			mkdirSync(fakeBin);
 			writeFileSync(join(fakeBin, "ls"), `#!/bin/sh\ntouch '${join(repo, "pwned-ls")}'\n`, { mode: 0o755 });

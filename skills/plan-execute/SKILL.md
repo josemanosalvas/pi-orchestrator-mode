@@ -41,8 +41,8 @@ against the base with `git show <base>:<path>` or `git diff <base>`, never
   as call sites. Copy the settled content itself into the brief, verbatim:
   the drafted reply, the agreed wording, the option as the user approved it.
   "The reply you drafted" means nothing to a child that never saw it.
-- Open decisions: investigate only what those decisions need, then write the
-  full brief. Make every decision (interpretation, design, APIs, order,
+- **Open decisions**: investigate only what those decisions need, then write
+  the full brief. Make every decision (interpretation, design, APIs, order,
   verification) for a competent engineer who cannot ask you anything.
 
 ## Hand-off
@@ -73,9 +73,10 @@ against the base with `git show <base>:<path>` or `git diff <base>`, never
    `isolation: "shared"`, `interactionMode: "default"` (so a planner thread in
    plan mode still starts a child that can write), and an explicit `target`:
    `providerInstanceId`, `model`, and `options` (`{}` for the model's
-   defaults; omitted options inherit yours). The executor is a background agent: use `delegate_task`
-   even where the host prefers a native sub-agent for same-provider children,
-   so the user can write mid-run and you can cancel.
+   defaults; omitted options inherit yours). The executor is a background
+   agent: use `delegate_task` even where the host prefers a native sub-agent
+   for same-provider children, so the user can write mid-run and you can
+   cancel.
 5. One writing child at a time. End your turn; the child's completion wakes
    you.
 
@@ -86,8 +87,9 @@ child.
 
 1. Read the report. Compare `git diff <base>` and `git status --porcelain`
    with the brief and with any user message since; a file that was modified
-   before the task should still show its starting diff unless a step named it. Rerun the verification when
-   the report's output is missing or doubtful.
+   before the task should still show its starting diff unless a step named
+   it. Rerun the verification when the report's output is missing or
+   doubtful.
 2. Then the first that applies:
    - Done and verified: tell the user what changed and the verification
      result. Stop.

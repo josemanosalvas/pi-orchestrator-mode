@@ -29,7 +29,7 @@ Start `pi` and type a task. `/plan-execute on|off|status` controls the loop. Con
 ## Skill
 
 1. Copy `skills/plan-execute/` into your agent's skills directory (`~/.claude/skills/` for Claude Code).
-2. Optionally, name the executor in your global instructions (`~/.claude/CLAUDE.md`). Without this block, the skill picks the next model tier down and says which.
+2. Optionally, name the executor in your global instructions (`~/.claude/CLAUDE.md`). The line gives the T3 Code provider (`claudeAgent` for Claude), the model and its options. Without it, the skill picks the next model tier down and says which.
 
    ```markdown
    ## plan-execute preferences

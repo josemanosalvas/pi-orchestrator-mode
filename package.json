@@ -28,6 +28,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
+    "lint": "biome ci .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node extensions/plan-execute/test/require-node.mjs && node --test --test-concurrency=1 \"extensions/plan-execute/test/*.test.ts\"",
     "check": "npm run typecheck && npm test"
@@ -37,6 +38,7 @@
     "typebox": "*"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@earendil-works/pi-ai": "1.7.0",
     "@earendil-works/pi-coding-agent": "1.7.0",
     "@types/node": "22.20.7",

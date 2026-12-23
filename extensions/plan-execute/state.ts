@@ -30,8 +30,8 @@ export const PLAN_TOOL = "exit_plan_mode";
 export const REVIEW_TOOL = "request_plan_review";
 export const HANDOFF_TOOLS: ReadonlySet<string> = new Set([PLAN_TOOL, REVIEW_TOOL]);
 
-/** Why a review turn was started. */
-export type ReviewTrigger = "executor" | "scheduled" | "user";
+/** Why a review turn was started. `final`: the executor finished the plan (`review: "final"`). */
+export type ReviewTrigger = "executor" | "scheduled" | "user" | "final";
 
 export interface ImageAttachment {
 	type: "image";
@@ -45,7 +45,7 @@ export type PendingTransition =
 			to: "review";
 			id: number;
 			trigger: ReviewTrigger;
-			/** Executor's report, when the executor handed back itself. */
+			/** Executor's report, when it handed back itself; its closing message in a final review. */
 			report?: string;
 			/** User text typed while the executor was working. */
 			userText: string[];
@@ -81,6 +81,15 @@ export interface State {
 	inFlight: { transition: PendingTransition; cancelled: boolean } | null;
 	/** Set only when this extension aborted the current run; any other abort is the user's. */
 	ownAbort: OwnAbort;
+	/** The executor's latest message in this execute run; null before the first one. */
+	executorReply: ExecutorReply | null;
+	/** The final review for the user's latest message has started; there is no second one. */
+	finalReviewDone: boolean;
+}
+
+export interface ExecutorReply {
+	text: string;
+	stopReason?: string;
 }
 
 export function initialState(enabled = false): State {
@@ -97,6 +106,8 @@ export function initialState(enabled = false): State {
 		interruptRequested: false,
 		inFlight: null,
 		ownAbort: false,
+		executorReply: null,
+		finalReviewDone: false,
 	};
 }
 
@@ -134,7 +145,14 @@ export function checkTransitionStart(state: State, transitionId: unknown): boole
  */
 export function enterRun(state: State, decision: RunStartDecision, transitionId?: number): State {
 	if (decision.kind === "keep") return { ...state };
-	const next: State = { ...state, pending: null, interruptRequested: false, inFlight: null, ownAbort: false, checkpointDue: false };
+	const next: State = { ...state, pending: null, interruptRequested: false, inFlight: null, ownAbort: false, checkpointDue: false, executorReply: null };
+	// One final review per user message, whether it opened the run or cut into the executor's.
+	const started = state.inFlight?.transition;
+	if (decision.kind === "plan" && (decision.planKind === "user" || (started?.to === "review" && started.trigger === "user"))) {
+		next.finalReviewDone = false;
+	} else if (started?.to === "review" && started.trigger === "final") {
+		next.finalReviewDone = true;
+	}
 	if (decision.kind === "plan") {
 		next.phase = "plan";
 		next.planKind = decision.planKind;
@@ -319,15 +337,40 @@ export function countExecutorToolCall(
 	return { state: { ...state, executorToolCalls, lastCheckpointAt, checkpointDue: steer ? "sent" : state.checkpointDue }, steer };
 }
 
-/** An assistant message ended: one written after a checkpoint steer turns the steer into a gate. */
-export function noteAssistantMessage(state: State): State {
-	return state.checkpointDue === "sent" && state.phase === "execute" ? { ...state, checkpointDue: "enforced" } : state;
+/**
+ * An assistant message ended: one written after a checkpoint steer turns the steer into a gate.
+ * The executor's latest message (`reply`) is kept for the final review.
+ */
+export function noteAssistantMessage(state: State, reply: ExecutorReply | null = null): State {
+	if (state.phase !== "execute") return state;
+	return { ...state, executorReply: reply, checkpointDue: state.checkpointDue === "sent" ? "enforced" : state.checkpointDue };
 }
 
 /** Why an executor tool call is refused while a scheduled review is due, or null when it may run. */
 export function checkpointRefusal(state: State, toolName: string): string | null {
 	if (!state.enabled || state.phase !== "execute" || state.checkpointDue !== "enforced" || toolName === REVIEW_TOOL) return null;
 	return `Not run: a scheduled review is due. Call ${REVIEW_TOOL} now with a progress report (done, observed, left, decision needed); other tools are refused until you do.`;
+}
+
+// ---------------------------------------------------------------------------
+// Final review
+// ---------------------------------------------------------------------------
+
+/**
+ * An execute run has settled: with `review: "final"`, queue the final review when the executor
+ * finished by itself. Not after an abort or a provider error, not when another transition is
+ * pending, and not twice for one user message. Call it before `onSettled`.
+ */
+export function queueFinalReview(state: State, aborted: boolean): State {
+	if (!state.enabled || state.phase !== "execute" || aborted || state.ownAbort || state.pending || state.finalReviewDone) return state;
+	const reply = state.executorReply;
+	if (!reply || reply.stopReason === "error" || reply.stopReason === "aborted") return state;
+	const id = state.transitionSeq + 1;
+	return {
+		...state,
+		transitionSeq: id,
+		pending: { to: "review", id, trigger: "final", report: reply.text, userText: [], userImages: [] },
+	};
 }
 
 // ---------------------------------------------------------------------------
@@ -393,6 +436,8 @@ export interface PersistedState {
 	 * written before it existed.
 	 */
 	addedTools?: string[];
+	/** Absent in entries written before it existed. */
+	finalReviewDone?: boolean;
 }
 
 /** The tool bookkeeping kept next to the state: what planning removed and what it added. */
@@ -411,6 +456,7 @@ export function toPersisted(state: State, tools: ToolLedger): PersistedState {
 		transitionSeq: state.transitionSeq,
 		removedTools: [...tools.removed],
 		addedTools: [...tools.added],
+		finalReviewDone: state.finalReviewDone,
 	};
 }
 
@@ -437,6 +483,7 @@ export function restoreFromBranch(
 			planKind: last.planKind,
 			transitionId: last.transitionId,
 			transitionSeq: last.transitionSeq,
+			finalReviewDone: last.finalReviewDone ?? false,
 		},
 		tools: { removed: [...last.removedTools], added: [...(last.addedTools ?? [])] },
 		found: true,
@@ -454,7 +501,8 @@ function isPersisted(value: unknown): value is PersistedState {
 		typeof v.transitionId === "number" &&
 		typeof v.transitionSeq === "number" &&
 		Array.isArray(v.removedTools) &&
-		(v.addedTools === undefined || Array.isArray(v.addedTools))
+		(v.addedTools === undefined || Array.isArray(v.addedTools)) &&
+		(v.finalReviewDone === undefined || typeof v.finalReviewDone === "boolean")
 	);
 }
 
@@ -480,7 +528,7 @@ export function prePlanTools(active: readonly string[], ledger: ToolLedger): str
  * ledger recorded under other settings (a resumed session) is never replayed. Planning removes the
  * `planDisabled` tools the user had and activates `planAdd` (registered read-only tools the adapter
  * found) that the user did not have; the ledger records exactly those. Executing gets the pre-plan
- * list plus `request_plan_review`.
+ * list plus `request_plan_review`, unless the executor cannot hand back (`handBack` false).
  */
 export function toolsForPhase(
 	phase: Phase,
@@ -488,9 +536,10 @@ export function toolsForPhase(
 	ledger: ToolLedger,
 	planDisabled: readonly string[],
 	planAdd: readonly string[] = [],
+	handBack = true,
 ): { active: string[] } & ToolLedger {
 	const baseline = prePlanTools(active, ledger);
-	if (phase === "execute") return { active: [...baseline, REVIEW_TOOL], removed: [], added: [] };
+	if (phase === "execute") return { active: handBack ? [...baseline, REVIEW_TOOL] : baseline, removed: [], added: [] };
 	const disabled = new Set(planDisabled);
 	const removed = baseline.filter((name) => disabled.has(name));
 	const added = unique(planAdd.filter((name) => !disabled.has(name) && !baseline.includes(name)));

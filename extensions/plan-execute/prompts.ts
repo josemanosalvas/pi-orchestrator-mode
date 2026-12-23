@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { BashGuardMode, PromptOverrides } from "./config.ts";
+import type { BashGuardMode, PromptOverrides, ReviewMode } from "./config.ts";
 import { PLAN_TOOL, REVIEW_TOOL, type ImageAttachment, type ReviewTrigger } from "./state.ts";
 
 /** Tag of the system-prompt section this extension owns. */
@@ -25,14 +25,22 @@ function load(name: string): string {
 	return text;
 }
 
+/** Prompt files for `review: "never"`, without the hand-back; the other modes use the files one level up. */
+export const NO_REVIEW_DIR = "no-review";
+
+/** The file holding a role's built-in prompt in a review mode. */
+function promptFile(role: "planner" | "executor", review: ReviewMode): string {
+	return review === "never" ? `${NO_REVIEW_DIR}/${role}.md` : `${role}.md`;
+}
+
 /**
- * The built-in planner prompt for a guard mode: `planner.md` with the matching paragraph from
+ * The built-in planner prompt for a guard mode: the planner file with the matching paragraph from
  * `prompts/bash-guard/` in place of the placeholder (continuation lines indented to sit inside
  * its list item).
  */
-export function builtinPlannerPrompt(bashGuard: BashGuardMode): string {
+export function builtinPlannerPrompt(bashGuard: BashGuardMode, review: ReviewMode = "stuck"): string {
 	const paragraph = load(`bash-guard/${bashGuard}.md`).replace(/\n/g, "\n  ");
-	return load("planner.md").replace(BASH_GUARD_PLACEHOLDER, paragraph);
+	return load(promptFile("planner", review)).replace(BASH_GUARD_PLACEHOLDER, paragraph);
 }
 
 export interface RolePrompt {
@@ -45,6 +53,8 @@ export interface RolePrompt {
 
 export interface RolePromptSettings {
 	bashGuard: BashGuardMode;
+	/** Default `stuck`. */
+	review?: ReviewMode;
 	overrides?: PromptOverrides;
 }
 
@@ -60,9 +70,10 @@ function rolePrompt(text: string, custom: boolean): RolePrompt {
 export function rolePrompts(settings: RolePromptSettings): { planner: RolePrompt; executor: RolePrompt } {
 	const planner = settings.overrides?.planner;
 	const executor = settings.overrides?.executor;
+	const review = settings.review ?? "stuck";
 	return {
-		planner: planner ? rolePrompt(planner.text, true) : rolePrompt(builtinPlannerPrompt(settings.bashGuard), false),
-		executor: executor ? rolePrompt(executor.text, true) : rolePrompt(load("executor.md"), false),
+		planner: planner ? rolePrompt(planner.text, true) : rolePrompt(builtinPlannerPrompt(settings.bashGuard, review), false),
+		executor: executor ? rolePrompt(executor.text, true) : rolePrompt(load(promptFile("executor", review)), false),
 	};
 }
 
@@ -71,10 +82,21 @@ export const HANDOFF_HEADER = "[plan handoff]";
 export const REVIEW_HEADER = "[plan review]";
 export const CHECKPOINT_HEADER = "[checkpoint]";
 
-export function handoffMessage(plan: string): string {
+/** What `exit_plan_mode` says its `plan` parameter holds. */
+export function planParameterDescription(review: ReviewMode): string {
+	const base =
+		"The complete plan for the executor: numbered steps in the order to carry them out, each naming the files and functions it touches; the commands that verify the work, with their expected output";
+	return review === "never" ? `${base}.` : `${base}; then a short 'Re-plan if:' list of a few signs specific to this task.`;
+}
+
+export function handoffMessage(plan: string, review: ReviewMode = "stuck"): string {
+	const whenItDoesNotFit =
+		review === "never"
+			? "When a step keeps failing, the plan assumed something that is not so, or you have to decide something the plan did not, settle it yourself in the way that best serves the plan's goal, and say so in your final message."
+			: `Hand back with ${REVIEW_TOOL} as soon as a step fails twice, the plan assumed something that is not so, or you would have to decide something the plan did not; do not improvise past the plan.`;
 	return [
 		HANDOFF_HEADER,
-		`The planner handed control to you, the executor. Carry out the plan below now, without re-planning it. Hand back with ${REVIEW_TOOL} as soon as a step fails twice, the plan assumed something that is not so, or you would have to decide something the plan did not; do not improvise past the plan.`,
+		`The planner handed control to you, the executor. Carry out the plan below now, without re-planning it. ${whenItDoesNotFit}`,
 		"",
 		"<plan>",
 		plan.trim(),
@@ -102,6 +124,15 @@ const REVIEW_OPTIONS = [
 	"Do not carry out the plan yourself.",
 ];
 
+const FINAL_REVIEW_OPTIONS = [
+	"",
+	"Judge the finished work against the plan and the user's request: read the diff and the changed files, and run observing commands to check. Then do exactly one of:",
+	"- The work is right and complete: say so briefly, then stop.",
+	`- Something must change: call ${PLAN_TOOL} with a plan for the corrections only. Say what to undo, what to do instead and how to verify it. The executor carries it out, and there is no second final review.`,
+	"- The next decision is the user's: ask them, then stop.",
+	"Do not make the corrections yourself.",
+];
+
 export function reviewMessage(input: ReviewMessageInput): string {
 	const lines = [REVIEW_HEADER];
 	if (input.cancelledHandoff) {
@@ -114,10 +145,12 @@ export function reviewMessage(input: ReviewMessageInput): string {
 		);
 	} else if (input.trigger === "scheduled") {
 		lines.push("Scheduled review: the executor reached its tool-call budget and handed back with a progress report.");
+	} else if (input.trigger === "final") {
+		lines.push("Final review: the executor reports that it has finished the plan.");
 	} else {
 		lines.push("The executor handed back with this report.");
 	}
-	if (!input.cancelledHandoff) lines.push(...REVIEW_OPTIONS);
+	if (!input.cancelledHandoff) lines.push(...(input.trigger === "final" ? FINAL_REVIEW_OPTIONS : REVIEW_OPTIONS));
 	if (input.report?.trim()) {
 		lines.push(
 			"",

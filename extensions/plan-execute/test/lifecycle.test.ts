@@ -190,6 +190,121 @@ describe("execute → review → execute", () => {
 	});
 });
 
+describe("review modes", () => {
+	const plan = (text: string) => () => reply(toolCall("exit_plan_mode", { plan: text }));
+	const transitions = (t: Harness) => t.telemetry().filter((r) => r.type === "transition").map((r) => [r.to, r.trigger]);
+	const planDescription = (t: Harness) => {
+		const tool = t.runtime.session.getAllTools().find((x) => x.name === "exit_plan_mode");
+		return JSON.stringify(tool?.parameters);
+	};
+
+	it("final: the planner gets the finished work once, and its corrections are not reviewed again", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW: "final" } });
+		t.script([
+			plan("Create a.txt."),
+			(call) => {
+				assertExecTools(call.tools);
+				return reply(toolCall("write", { path: "a.txt", content: "one\n" }));
+			},
+			() => reply("Created a.txt."),
+			(call) => {
+				assert.equal(call.model, PLANNER.model);
+				assertPlanTools(call.tools);
+				assertPlannerPrompt(call.system);
+				const text = textOf(call.last);
+				assert.match(text, /^\[plan review\]\nFinal review:/);
+				assert.match(text, /<executor_report>\nCreated a\.txt\.\n<\/executor_report>/);
+				assert.equal(readFileSync(join(t.work, "a.txt"), "utf8"), "one\n");
+				return reply(toolCall("exit_plan_mode", { plan: "Put two in a.txt instead." }));
+			},
+			() => reply(toolCall("write", { path: "a.txt", content: "two\n" })),
+			(call) => {
+				assert.equal(call.model, EXECUTOR.model);
+				return reply("Corrected a.txt.");
+			},
+		]);
+		await t.promptUntilDone("Add a.txt");
+		assert.equal(t.pendingSteps(), 0);
+		assert.equal(readFileSync(join(t.work, "a.txt"), "utf8"), "two\n");
+		assert.deepEqual(transitions(t), [["execute", "plan"], ["review", "final"], ["execute", "plan"]]);
+		assert.deepEqual(t.doneEntries().map((d) => d.reason), ["completed"]);
+		assert.equal(t.telemetry().find((r) => r.type === "session_config")?.review, "final");
+	});
+
+	it("final: comes after a hand-back too, and again for the next user message", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW: "final" } });
+		t.script([
+			plan("Do X."),
+			() => reply(toolCall("request_plan_review", { report: "Stuck." })),
+			plan("Do Y."),
+			() => reply("Did Y."),
+			() => reply("Right and complete."),
+		]);
+		await t.promptUntilDone("Go");
+		assert.equal(t.pendingSteps(), 0);
+		assert.deepEqual(transitions(t), [["execute", "plan"], ["review", "executor"], ["execute", "plan"], ["review", "final"]]);
+		assert.equal(t.doneEntries().length, 1);
+		t.script([plan("Do Z."), () => reply("Did Z."), () => reply("Fine.")]);
+		await t.promptUntilDone("More");
+		assert.deepEqual(transitions(t).slice(4), [["execute", "plan"], ["review", "final"]]);
+	});
+
+	it("final: no review when the planner answers by itself", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW: "final" } });
+		t.script([() => reply("It is 4.")]);
+		await t.promptUntilDone("2 + 2?");
+		assert.deepEqual(transitions(t), []);
+	});
+
+	it("final: no review when the executor's run ended on a provider error", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW: "final" } });
+		t.script([plan("Do X."), () => ({ ...reply("Half"), stopReason: "error", errorMessage: "provider down" })]);
+		await t.promptUntilDone("Go");
+		assert.equal(t.calls.length, 2);
+		assert.deepEqual(transitions(t), [["execute", "plan"]]);
+	});
+
+	it("never: the executor has no hand-back tool, a call to it fails, and finished work is not reviewed", async () => {
+		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW: "never" } });
+		t.script([
+			(call) => {
+				assertPlanTools(call.tools);
+				assert.doesNotMatch(call.system, /request_plan_review|Re-plan if/);
+				return reply(toolCall("exit_plan_mode", { plan: "Do X." }));
+			},
+			(call) => {
+				assert.deepEqual(sorted(call.tools), PI_DEFAULT_TOOLS);
+				assertExecutorPrompt(call.system);
+				assert.doesNotMatch(call.system, /request_plan_review/);
+				assert.doesNotMatch(textOf(call.last), /request_plan_review/);
+				return reply(toolCall("request_plan_review", { report: "Stuck." }));
+			},
+			(call) => {
+				assert.equal(call.model, EXECUTOR.model);
+				assert.equal((call.last as { isError?: boolean }).isError, true);
+				return reply("Did X my way.");
+			},
+		]);
+		await t.promptUntilDone("Go");
+		assert.equal(t.pendingSteps(), 0);
+		assert.deepEqual(transitions(t), [["execute", "plan"]]);
+		assert.doesNotMatch(planDescription(t), /Re-plan if/);
+		assert.equal(t.telemetry().find((r) => r.type === "session_config")?.review, "never");
+	});
+
+	it("a changed setting changes the exit_plan_mode description on reload, both ways", async () => {
+		const t = await harness();
+		assert.match(planDescription(t), /Re-plan if/);
+		process.env.PI_PLAN_EXECUTE_REVIEW = "never";
+		await t.runtime.session.extensionRunner.emit({ type: "session_start", reason: "reload" });
+		assert.doesNotMatch(planDescription(t), /Re-plan if/);
+		assertPlanTools(t.runtime.session.getActiveToolNames());
+		delete process.env.PI_PLAN_EXECUTE_REVIEW;
+		await t.runtime.session.extensionRunner.emit({ type: "session_start", reason: "reload" });
+		assert.match(planDescription(t), /Re-plan if/);
+	});
+});
+
 describe("mixed tool batch", () => {
 	it("rejects a hand-off that shares its message with other tool calls", async () => {
 		const t = await harness();

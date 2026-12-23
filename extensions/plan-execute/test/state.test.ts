@@ -17,6 +17,7 @@ import {
 	noteAssistantMessage,
 	onSettled,
 	onUserInput,
+	queueFinalReview,
 	restoreFromBranch,
 	STATE_ENTRY_TYPE,
 	type State,
@@ -88,6 +89,73 @@ describe("hand-off acceptance", () => {
 		assert.deepEqual(p.userText, ["hey"]);
 		assert.equal(p.report, "report");
 		assert.equal(p.id, interrupted.pending?.id);
+	});
+});
+
+describe("final review", () => {
+	const finished = (s = executing()): State => noteAssistantMessage(s, { text: "All done.", stopReason: "stop" });
+	/** The final review of `s` dispatched and started. */
+	const reviewing = (s: State): State => {
+		const queued = queueFinalReview(s, false);
+		assert.ok(queued.pending);
+		return enterRun(beginDispatch(queued, queued.pending), { kind: "plan", planKind: "review" }, queued.pending.id);
+	};
+
+	it("queues one review with the executor's closing message when it finished by itself", () => {
+		const s = queueFinalReview(finished(), false);
+		assert.deepEqual(s.pending, { to: "review", id: 1, trigger: "final", report: "All done.", userText: [], userImages: [] });
+		assert.equal(s.transitionSeq, 1);
+		assert.equal(onSettled(s, false).kind, "dispatch");
+	});
+	it("queues none after an abort, a provider error, no reply, in the plan phase or when off", () => {
+		const none = (s: State, aborted = false) => assert.equal(queueFinalReview(s, aborted), s);
+		none(finished(), true);
+		none({ ...finished(), ownAbort: "interrupt" });
+		none(noteAssistantMessage(executing(), { text: "", stopReason: "error" }));
+		none(noteAssistantMessage(executing(), { text: "", stopReason: "aborted" }));
+		none(executing());
+		none(noteAssistantMessage(on(), { text: "answer", stopReason: "stop" }));
+		none({ ...finished(), enabled: false });
+	});
+	it("leaves a pending hand-back alone, and still comes after it", () => {
+		const r = acceptReviewRequest(finished(), "stuck", false);
+		assert.ok(r.ok && r.state.pending);
+		assert.equal(queueFinalReview(r.state, false), r.state);
+		const review = enterRun(beginDispatch(r.state, r.state.pending), { kind: "plan", planKind: "review" }, r.id);
+		assert.equal(review.finalReviewDone, false);
+		assert.ok(queueFinalReview(finished(enterRun(review, { kind: "execute" })), false).pending);
+	});
+	it("happens once: the corrections it hands off are not reviewed again", () => {
+		const s = finished(enterRun(reviewing(finished()), { kind: "execute" }));
+		assert.equal(s.finalReviewDone, true);
+		assert.equal(queueFinalReview(s, false), s);
+	});
+	it("a new user message allows another one, whether it opens a run or cuts into the executor's", () => {
+		assert.equal(enterRun(reviewing(finished()), { kind: "plan", planKind: "user" }).finalReviewDone, false);
+		const correcting = enterRun(reviewing(finished()), { kind: "execute" });
+		const cut = onUserInput(correcting, "also this", [], true).state;
+		assert.ok(cut.pending);
+		assert.equal(enterRun(beginDispatch(cut, cut.pending), { kind: "plan", planKind: "review" }, cut.pending.id).finalReviewDone, false);
+	});
+	it("one cancelled by the user before it starts does not count", () => {
+		const queued = queueFinalReview(finished(), false);
+		assert.ok(queued.pending);
+		const cancelled = onUserInput(beginDispatch(queued, queued.pending), "wait", [], false).state;
+		assert.ok(cancelled.pending?.to === "review");
+		assert.equal(cancelled.pending.trigger, "user");
+		assert.equal(cancelled.pending.report, "All done.");
+		assert.equal(cancelled.finalReviewDone, false);
+	});
+	it("the reply of an earlier execute run is forgotten", () => {
+		assert.equal(enterRun(finished(), { kind: "execute" }).executorReply, null);
+	});
+	it("survives a restart", () => {
+		const data = toPersisted(reviewing(finished()), { removed: [], added: [] });
+		const restore = (d: unknown) => restoreFromBranch([{ type: "custom", customType: STATE_ENTRY_TYPE, data: d }], true);
+		assert.equal(restore(data).state.finalReviewDone, true);
+		const { finalReviewDone: _, ...old } = data;
+		assert.deepEqual([restore(old).found, restore(old).state.finalReviewDone], [true, false]);
+		assert.equal(restore({ ...data, finalReviewDone: "yes" }).found, false);
 	});
 });
 

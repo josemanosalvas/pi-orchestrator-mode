@@ -17,6 +17,7 @@ import {
 	ENV,
 	FLAGS,
 	loadConfig,
+	REVIEW_MODES,
 	type PlanExecuteConfig,
 	THINKING_LEVELS,
 } from "../config.ts";
@@ -44,6 +45,7 @@ const CONFIG_KEYS = Object.keys({
 	observeCommands: true,
 	planDisabledTools: true,
 	planSearchTools: true,
+	review: true,
 	reviewEveryToolCalls: true,
 	telemetryPath: true,
 	plannerPromptPath: true,
@@ -59,6 +61,7 @@ const ENV_SAMPLE: Record<keyof PlanExecuteConfig, string | undefined> = {
 	observeCommands: undefined,
 	planDisabledTools: undefined,
 	planSearchTools: "0",
+	review: "final",
 	reviewEveryToolCalls: "3",
 	telemetryPath: "/sample/telemetry.jsonl",
 	plannerPromptPath: "/sample/planner.md",
@@ -88,7 +91,7 @@ const TELEMETRY_FIELDS = {
 	checkpoint_steer: fields<"checkpoint_steer">({ transitionId: true, executorToolCalls: true }),
 	plan_fingerprint: fields<"plan_fingerprint">({ transitionId: true, planKind: true, at: true, hash: true, statusLines: true, changed: true }),
 	bash_blocked: fields<"bash_blocked">({ phase: true, command: true }),
-	session_config: fields<"session_config">({ enabled: true, bashGuard: true, plannerPrompt: true, executorPrompt: true }),
+	session_config: fields<"session_config">({ enabled: true, bashGuard: true, review: true, plannerPrompt: true, executorPrompt: true }),
 	workflow_done: fields<"workflow_done">({ enabled: true, reason: true, phase: true, transitionId: true }),
 } satisfies Record<RecordType, string[]>;
 const NESTED_FIELDS = new Set([
@@ -208,6 +211,14 @@ describe("docs: configuration reference", () => {
 		found(row, `${DOC_PATH} bashGuard row`);
 		const explained = [...(row[2] ?? "").matchAll(/`([^`]+)`:/g)].map((m) => m[1] as string);
 		assert.deepEqual(sorted(explained), sorted(BASH_GUARD_MODES));
+	});
+
+	it("the review row explains every mode in REVIEW_MODES and no other", () => {
+		const table = tableWithHeader(configSection(), "Key", "Default");
+		const row = table?.rows.find((r) => firstSpan(r[0]) === "review");
+		found(row, `${DOC_PATH} review row`);
+		const explained = [...(row[2] ?? "").matchAll(/`([^`]+)`:/g)].map((m) => m[1] as string);
+		assert.deepEqual(sorted(explained), sorted(REVIEW_MODES));
 	});
 
 	it("the default observeCommands sentence expands to DEFAULT_OBSERVE_COMMANDS", () => {

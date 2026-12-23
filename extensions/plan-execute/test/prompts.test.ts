@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ALWAYS_PLAN_DISABLED, BASH_GUARD_MODES, loadConfig, PLAN_SEARCH_TOOLS } from "../config.ts";
+import { ALWAYS_PLAN_DISABLED, BASH_GUARD_MODES, loadConfig, PLAN_SEARCH_TOOLS, REVIEW_MODES } from "../config.ts";
 import { BASIC_PROGRAMS, checkPlanCommand } from "../guard.ts";
 import {
 	BASH_GUARD_PLACEHOLDER,
@@ -12,6 +12,8 @@ import {
 	CHECKPOINT_TEXT,
 	HANDOFF_HEADER,
 	handoffMessage,
+	NO_REVIEW_DIR,
+	planParameterDescription,
 	REVIEW_HEADER,
 	reviewMessage,
 	rolePrompts,
@@ -67,7 +69,53 @@ describe("role prompts", () => {
 const promptDir = (path = "") => fileURLToPath(new URL(`../prompts/${path}`, import.meta.url));
 const promptFile = (name: string) => readFileSync(promptDir(name), "utf8");
 const spans = (text: string) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1] as string);
-const PROMPT_FILES = ["planner.md", "executor.md", ...BASH_GUARD_MODES.map((mode) => `bash-guard/${mode}.md`)];
+const NO_REVIEW_FILES = ["planner.md", "executor.md"].map((name) => `${NO_REVIEW_DIR}/${name}`);
+const PROMPT_FILES = ["planner.md", "executor.md", ...NO_REVIEW_FILES, ...BASH_GUARD_MODES.map((mode) => `bash-guard/${mode}.md`)];
+
+describe("review modes", () => {
+	/** `## ` sections of a prompt by heading; the text before the first one is under "". */
+	const sections = (text: string) => new Map(text.split(/^## /m).map((part, i) => (i === 0 ? ["", part] : [part.slice(0, part.indexOf("\n")), part])));
+
+	it("stuck and final use the same prompts and hand-off message, and they are the defaults", () => {
+		const base = rolePrompts({ bashGuard: "off" });
+		for (const review of ["stuck", "final"] as const) {
+			assert.deepEqual(rolePrompts({ bashGuard: "off", review }), base, review);
+			assert.equal(handoffMessage("p", review), handoffMessage("p"), review);
+			assert.match(planParameterDescription(review), /'Re-plan if:'/);
+		}
+	});
+
+	it("never: nothing the models are sent mentions handing back", () => {
+		const p = rolePrompts({ bashGuard: "allowlist", review: "never" });
+		assert.equal(p.planner.custom || p.executor.custom, false);
+		for (const text of [p.planner.text, p.executor.text, handoffMessage("p", "never"), planParameterDescription("never")]) {
+			assert.doesNotMatch(text, /request_plan_review|hand(s|ing)? back|re-plan if|checkpoint|returns? control/i);
+		}
+		assert.ok(!p.planner.text.includes(BASH_GUARD_PLACEHOLDER));
+		assert.match(handoffMessage("p", "never"), /settle it yourself/);
+	});
+
+	it("never: the sections that do not concern reviews are those of the default prompts", () => {
+		const same = { "planner.md": ["Read-only", "How much to plan", "Hand-off", "Review turns", "Precedence"], "executor.md": ["Carry out the plan"] };
+		for (const [name, headings] of Object.entries(same)) {
+			const base = sections(promptFile(name));
+			const never = sections(promptFile(`${NO_REVIEW_DIR}/${name}`));
+			for (const heading of headings) {
+				assert.ok(base.get(heading), `${name}: ${heading}`);
+				assert.equal(never.get(heading), base.get(heading), `${name}: ${heading}`);
+			}
+		}
+	});
+
+	it("every mode is accepted from the config file and from the environment", () => {
+		for (const mode of REVIEW_MODES) {
+			const file = loadConfig({ agentDir: "/a", env: {}, readFile: (p) => (p === "/a/plan-execute.json" ? JSON.stringify({ review: mode }) : undefined) });
+			assert.deepEqual([file.config.review, file.errors], [mode, []], `file: ${mode}`);
+			const env = loadConfig({ agentDir: "/a", env: { PI_PLAN_EXECUTE_REVIEW: mode }, readFile: () => undefined });
+			assert.deepEqual([env.config.review, env.errors], [mode, []], `env: ${mode}`);
+		}
+	});
+});
 
 describe("prompt files and the code agree on names", () => {
 	it("every bash-guard mode has a non-empty prompts/bash-guard/<mode>.md, and there is no other", () => {
@@ -87,7 +135,7 @@ describe("prompt files and the code agree on names", () => {
 
 	it("message headers: each message starts with its header line, and the prompts name only those headers", () => {
 		assert.equal(handoffMessage("p").split("\n")[0], HANDOFF_HEADER);
-		for (const trigger of ["executor", "scheduled", "user"] as const) {
+		for (const trigger of ["executor", "scheduled", "user", "final"] as const) {
 			assert.equal(reviewMessage({ trigger, userText: [], userImages: [] }).split("\n")[0], REVIEW_HEADER, trigger);
 		}
 		assert.ok(CHECKPOINT_TEXT.startsWith(`${CHECKPOINT_HEADER} `));
@@ -103,7 +151,7 @@ describe("prompt files and the code agree on names", () => {
 	it("the hand-off names the hand-back tool; a review lists the ways to end it, except after a cancelled hand-off", () => {
 		assert.ok(handoffMessage("p").includes(REVIEW_TOOL));
 		assert.match(handoffMessage("p"), /<plan>\np\n<\/plan>/);
-		for (const trigger of ["executor", "scheduled", "user"] as const) {
+		for (const trigger of ["executor", "scheduled", "user", "final"] as const) {
 			const text = reviewMessage({ trigger, userText: [], userImages: [] });
 			assert.match(text, /what to undo/, trigger);
 			assert.match(text, /ask them, then stop/, trigger);

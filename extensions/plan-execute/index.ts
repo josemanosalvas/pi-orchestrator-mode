@@ -14,11 +14,12 @@ import {
 	type PlanExecuteConfig,
 	type PromptOverrides,
 	planDisabledTools,
+	type ReviewMode,
 	type RoleConfig,
 } from "./config.ts";
 import { type Fingerprint, workspaceFingerprint } from "./fingerprint.ts";
 import { checkPlanCommand } from "./guard.ts";
-import { CHECKPOINT_TEXT, handoffMessage, PROMPT_SECTION, reviewMessage, rolePrompts } from "./prompts.ts";
+import { CHECKPOINT_TEXT, handoffMessage, planParameterDescription, PROMPT_SECTION, reviewMessage, rolePrompts } from "./prompts.ts";
 import {
 	abortFailedRun,
 	abortStaleRun,
@@ -44,6 +45,7 @@ import {
 	type Phase,
 	PLAN_TOOL,
 	noteAssistantMessage,
+	queueFinalReview,
 	restoreFromBranch,
 	REVIEW_MESSAGE_TYPE,
 	REVIEW_TOOL,
@@ -188,7 +190,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 
 	/** Set the tool loadout of `phase` from the current one. */
 	function applyTools(phase: Phase): void {
-		const tools = toolsForPhase(phase, pi.getActiveTools(), ledger, planDisabledTools(config), planSearchTools());
+		const tools = toolsForPhase(phase, pi.getActiveTools(), ledger, planDisabledTools(config), planSearchTools(), config.review !== "never");
 		pi.setActiveTools(tools.active);
 		ledger = { removed: tools.removed, added: tools.added };
 	}
@@ -199,7 +201,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 	}
 
 	function currentPrompts(): ReturnType<typeof rolePrompts> {
-		return rolePrompts({ bashGuard: config.bashGuard, overrides: promptOverrides });
+		return rolePrompts({ bashGuard: config.bashGuard, review: config.review, overrides: promptOverrides });
 	}
 
 	function promptFor(phase: Phase): string {
@@ -301,6 +303,10 @@ export default function planExecute(pi: ExtensionAPI): void {
 		config = loaded.config;
 		configSource = loaded.source;
 		promptOverrides = loaded.prompts;
+		if (config.review !== registeredReview) {
+			registeredReview = config.review;
+			registerPlanTool(registeredReview);
+		}
 		for (const error of loaded.errors) notify(ctx, error, "warning");
 		telemetry.configure(config.telemetryPath, ctx.sessionManager.getSessionId());
 		telemetryErrorShown = false;
@@ -311,6 +317,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 				type: "session_config",
 				enabled: config.enabled,
 				bashGuard: config.bashGuard,
+				review: config.review,
 				plannerPrompt: { custom: prompts.planner.custom, hash: prompts.planner.hash },
 				executorPrompt: { custom: prompts.executor.custom, hash: prompts.executor.hash },
 			});
@@ -349,34 +356,38 @@ export default function planExecute(pi: ExtensionAPI): void {
 	// Tools
 	// -------------------------------------------------------------------------
 
-	pi.registerTool({
-		name: PLAN_TOOL,
-		label: "Exit plan mode",
-		description:
-			"Hand the finished plan to the executor model, which carries it out in this conversation. Call it as soon as the plan is complete, unless the user asked to review the plan first. Must be the only tool call in its message.",
-		promptSnippet: "Hand a finished plan to the executor model (planner only)",
-		parameters: Type.Object({
-			plan: Type.String({
-				description:
-					"The complete plan for the executor: numbered steps in the order to carry them out, each naming the files and functions it touches; the commands that verify the work, with their expected output; then a short 'Re-plan if:' list of a few signs specific to this task.",
+	/** Register `exit_plan_mode`; registering it again replaces the definition when the review mode changes. */
+	function registerPlanTool(review: ReviewMode): void {
+		pi.registerTool({
+			name: PLAN_TOOL,
+			label: "Exit plan mode",
+			description:
+				"Hand the finished plan to the executor model, which carries it out in this conversation. Call it as soon as the plan is complete, unless the user asked to review the plan first. Must be the only tool call in its message.",
+			promptSnippet: "Hand a finished plan to the executor model (planner only)",
+			parameters: Type.Object({
+				plan: Type.String({
+					description: planParameterDescription(review),
+				}),
 			}),
-		}),
-		executionMode: "sequential",
-		defaultActive: false,
-		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			const violation = batchViolation(PLAN_TOOL, currentBatch);
-			if (violation) throw new Error(violation);
-			const result = acceptPlan(state, params.plan);
-			if (!result.ok) throw new Error(result.error);
-			state = result.state;
-			await recordPlanEnd(ctx);
-			return {
-				content: [{ type: "text", text: "Plan accepted. The executor model takes over after this message." }],
-				details: { transitionId: result.id },
-				terminate: true,
-			};
-		},
-	});
+			executionMode: "sequential",
+			defaultActive: false,
+			async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+				const violation = batchViolation(PLAN_TOOL, currentBatch);
+				if (violation) throw new Error(violation);
+				const result = acceptPlan(state, params.plan);
+				if (!result.ok) throw new Error(result.error);
+				state = result.state;
+				await recordPlanEnd(ctx);
+				return {
+					content: [{ type: "text", text: "Plan accepted. The executor model takes over after this message." }],
+					details: { transitionId: result.id },
+					terminate: true,
+				};
+			},
+		});
+	}
+	let registeredReview = config.review;
+	registerPlanTool(registeredReview);
 
 	pi.registerTool({
 		name: REVIEW_TOOL,
@@ -486,7 +497,8 @@ export default function planExecute(pi: ExtensionAPI): void {
 		const message = event.message;
 		if (message.role !== "assistant") return;
 		currentBatch = message.content.filter((block) => block.type === "toolCall").map((block) => block.name);
-		state = noteAssistantMessage(state);
+		const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+		state = noteAssistantMessage(state, { text, stopReason: message.stopReason });
 		if (!telemetry.enabled) return;
 		record(ctx, {
 			type: "assistant_message",
@@ -592,6 +604,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 			}
 			return;
 		}
+		if (config.review === "final") state = queueFinalReview(state, event.aborted);
 		const action = onSettled(state, event.aborted);
 		state = afterSettle(state);
 		if (action.kind === "idle") return;
@@ -654,7 +667,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 			pi.sendMessage(
 				{
 					customType: HANDOFF_MESSAGE_TYPE,
-					content: handoffMessage(transition.plan),
+					content: handoffMessage(transition.plan, config.review),
 					display: false,
 					details: { transitionId: transition.id },
 				},
@@ -721,7 +734,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 						`${state.enabled ? "on" : "off"}, phase ${state.phase}${state.phase === "plan" ? ` (${state.planKind})` : ""}`,
 						`planner ${fmt(config.planner)}`,
 						`executor ${fmt(config.executor)}`,
-						`bash guard ${config.bashGuard}, scheduled review ${config.reviewEveryToolCalls || "off"}`,
+						`bash guard ${config.bashGuard}, review ${config.review}, scheduled review ${config.reviewEveryToolCalls || "off"}`,
 						`config ${configSource ?? "none"}, telemetry ${config.telemetryPath ?? "off"}`,
 						`prompts: planner ${promptOverrides.planner ? "custom" : "built-in"}, executor ${promptOverrides.executor ? "custom" : "built-in"}`,
 					].join("\n"),

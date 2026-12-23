@@ -18,6 +18,14 @@ export interface RoleConfig {
 export const BASH_GUARD_MODES = Object.freeze(["allowlist", "off"] as const);
 export type BashGuardMode = (typeof BASH_GUARD_MODES)[number];
 
+/**
+ * When the planner reviews the executor's work: `never`; `stuck`, when the executor hands back;
+ * `final`, as `stuck` and once more when the executor says the plan is done. A user message during
+ * execution always goes to the planner.
+ */
+export const REVIEW_MODES = Object.freeze(["never", "stuck", "final"] as const);
+export type ReviewMode = (typeof REVIEW_MODES)[number];
+
 export interface PlanExecuteConfig {
 	enabled: boolean;
 	planner?: RoleConfig;
@@ -35,7 +43,8 @@ export interface PlanExecuteConfig {
 	 * are registered and not already active); executing drops them again.
 	 */
 	planSearchTools: boolean;
-	/** Steer the executor to hand back after this many tool calls; 0 disables. */
+	review: ReviewMode;
+	/** Steer the executor to hand back after this many tool calls; 0 disables. Off when `review` is `never`. */
 	reviewEveryToolCalls: number;
 	/** JSONL telemetry file; unset disables telemetry. */
 	telemetryPath?: string;
@@ -103,6 +112,7 @@ export const ENV = {
 	planner: "PI_PLAN_EXECUTE_PLANNER",
 	executor: "PI_PLAN_EXECUTE_EXECUTOR",
 	bashGuard: "PI_PLAN_EXECUTE_BASH_GUARD",
+	review: "PI_PLAN_EXECUTE_REVIEW",
 	reviewEvery: "PI_PLAN_EXECUTE_REVIEW_EVERY",
 	telemetry: "PI_PLAN_EXECUTE_TELEMETRY",
 	planSearchTools: "PI_PLAN_EXECUTE_PLAN_SEARCH_TOOLS",
@@ -122,6 +132,7 @@ export function defaultConfig(): PlanExecuteConfig {
 		observeCommands: [...DEFAULT_OBSERVE_COMMANDS],
 		planDisabledTools: [],
 		planSearchTools: true,
+		review: "stuck",
 		reviewEveryToolCalls: 0,
 	};
 }
@@ -176,6 +187,10 @@ export function loadConfig(input: LoadConfigInput): LoadedConfig {
 	}
 
 	config = applyEnv(config, input.env, errors);
+	if (config.review === "never" && config.reviewEveryToolCalls > 0) {
+		errors.push('`reviewEveryToolCalls` is ignored: `review` is "never".');
+		config.reviewEveryToolCalls = 0;
+	}
 	const telemetry = input.flags?.telemetry;
 	if (telemetry) config.telemetryPath = telemetry;
 	const prompts: PromptOverrides = {};
@@ -252,6 +267,10 @@ function mergeFileConfig(base: PlanExecuteConfig, value: unknown, errors: string
 		if (!parsed.ok) errors.push(`\`observeCommands\` entry ${JSON.stringify(entry)} is ignored: ${parsed.reason}`);
 		return parsed.ok;
 	});
+	if (v.review !== undefined) {
+		if (isReviewMode(v.review)) out.review = v.review;
+		else errors.push(`\`review\` must be one of ${REVIEW_MODES.join(", ")}.`);
+	}
 	if (v.reviewEveryToolCalls !== undefined) {
 		const n = v.reviewEveryToolCalls;
 		if (typeof n === "number" && Number.isInteger(n) && n >= 0) out.reviewEveryToolCalls = n;
@@ -281,6 +300,10 @@ function parseRole(value: unknown, role: string, errors: string[]): RoleConfig |
 		else errors.push(`\`${role}.thinking\` must be one of ${THINKING_LEVELS.join(", ")}.`);
 	}
 	return out;
+}
+
+function isReviewMode(value: unknown): value is ReviewMode {
+	return typeof value === "string" && (REVIEW_MODES as readonly string[]).includes(value);
 }
 
 export function isThinkingLevel(value: unknown): value is ThinkingLevel {
@@ -326,6 +349,11 @@ function applyEnv(base: PlanExecuteConfig, env: Record<string, string | undefine
 	if (guard) {
 		if (guard === "allowlist" || guard === "off") out.bashGuard = guard;
 		else errors.push(`${ENV.bashGuard} must be "allowlist" or "off".`);
+	}
+	const review = env[ENV.review];
+	if (review) {
+		if (isReviewMode(review)) out.review = review;
+		else errors.push(`${ENV.review} must be one of ${REVIEW_MODES.join(", ")}.`);
 	}
 	const every = env[ENV.reviewEvery];
 	if (every) {

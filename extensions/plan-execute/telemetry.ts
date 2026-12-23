@@ -42,7 +42,7 @@ export type TelemetryRecord =
 			transitionId: number;
 			from: "plan" | "execute";
 			to: "execute" | "review";
-			trigger: "plan" | "executor" | "scheduled" | "user";
+			trigger: "plan" | "executor" | "scheduled" | "user" | "final";
 			provider: string;
 			model: string;
 	  }
@@ -64,6 +64,7 @@ export type TelemetryRecord =
 			type: "session_config";
 			enabled: boolean;
 			bashGuard: "allowlist" | "off";
+			review: "never" | "stuck" | "final";
 			/** `custom`: the section came from a configured prompt file. `hash`: SHA-256 of the section text. */
 			plannerPrompt: PromptUse;
 			executorPrompt: PromptUse;

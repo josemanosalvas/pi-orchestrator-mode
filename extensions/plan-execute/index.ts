@@ -19,7 +19,7 @@ import {
 } from "./config.ts";
 import { type Fingerprint, workspaceFingerprint } from "./fingerprint.ts";
 import { checkPlanCommand } from "./guard.ts";
-import { CHECKPOINT_TEXT, handoffMessage, planParameterDescription, PROMPT_SECTION, reviewMessage, rolePrompts } from "./prompts.ts";
+import { CHECKPOINT_TEXT, handoffMessage, PROMPT_SECTION, planParameterDescription, reviewMessage, rolePrompts } from "./prompts.ts";
 import {
 	abortFailedRun,
 	abortStaleRun,
@@ -29,9 +29,9 @@ import {
 	batchViolation,
 	beginDispatch,
 	CHECKPOINT_MESSAGE_TYPE,
+	checkpointRefusal,
 	checkTransitionStart,
 	classifyRunStart,
-	checkpointRefusal,
 	countExecutorToolCall,
 	DONE_ENTRY_TYPE,
 	dropPending,
@@ -39,21 +39,21 @@ import {
 	HANDOFF_MESSAGE_TYPE,
 	type ImageAttachment,
 	initialState,
+	noteAssistantMessage,
 	onSettled,
 	onUserInput,
 	type PendingTransition,
 	type Phase,
 	PLAN_TOOL,
-	noteAssistantMessage,
 	queueFinalReview,
-	restoreFromBranch,
 	REVIEW_MESSAGE_TYPE,
 	REVIEW_TOOL,
 	type RunTrigger,
+	restoreFromBranch,
 	STATE_ENTRY_TYPE,
 	type State,
-	targetPhase,
 	type ToolLedger,
+	targetPhase,
 	toolsForPhase,
 	toolsWhenOff,
 	toPersisted,

@@ -17,8 +17,8 @@ import {
 	ENV,
 	FLAGS,
 	loadConfig,
-	REVIEW_MODES,
 	type PlanExecuteConfig,
+	REVIEW_MODES,
 	THINKING_LEVELS,
 } from "../config.ts";
 import { BASIC_PROGRAMS, checkPlanCommand, GIT_DENIED_LONG, GIT_EXACT_OPTIONS, GIT_LIST_FORMS, GIT_READ_ONLY, OBSERVE_FLAGS } from "../guard.ts";

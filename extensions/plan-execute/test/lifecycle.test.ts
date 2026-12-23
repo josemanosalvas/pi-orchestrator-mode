@@ -8,8 +8,8 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { cleanup, createHarness, EXECUTOR, type Harness, LATE, lateProvider, PLANNER, reply, textOf, toolCall } from "./harness.ts";
 import { builtinPlannerPrompt, rolePrompts } from "../prompts.ts";
+import { cleanup, createHarness, EXECUTOR, type Harness, LATE, lateProvider, PLANNER, reply, textOf, toolCall } from "./harness.ts";
 
 let h: Harness | undefined;
 const roots: string[] = [];

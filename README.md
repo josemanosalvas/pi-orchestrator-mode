@@ -58,7 +58,7 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 
 ## Benchmarks
 
-Results against a strong model working alone are in [orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench).
+[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) runs the pair against each model alone. So far the pair resolves about as many tasks as the strong model alone and usually costs more per run. Against the cheaper model alone it resolves more in some comparisons and fewer in none.
 
 ## Development
 

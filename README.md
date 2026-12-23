@@ -40,7 +40,7 @@ Start `pi` and type a task. `/plan-execute on|off|status` controls the loop. Con
 
 ## Benchmarks
 
-[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) tests the extension in Pi with no other extensions or skills loaded. With the earlier planner prompt and `bashGuard` set to `allowlist`, the pair solved about as many tasks as the strong model alone and usually cost more. In one [exploratory test](https://github.com/josemanosalvas/orchestrator-bench/blob/main/docs/reports/2026-12-19-astra-lean-planner/README.md), the current prompt cost less than the planner alone. Judges ranked its patches below the earlier prompt's and, with Opus planning, below those of Opus alone.
+[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) compares the pair with each model alone. With the earlier planner prompt and `bashGuard` set to `allowlist`, the pair solved about as many tasks as the strong model alone and usually cost more. In one [exploratory test](https://github.com/josemanosalvas/orchestrator-bench/blob/main/docs/reports/2026-12-19-astra-lean-planner/README.md), the current prompt cost less than the planner alone. Judges ranked its patches below the earlier prompt's and, with Opus planning, below those of Opus alone.
 
 ## Development
 

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	abortStaleRun,
 	acceptPlan,
 	acceptReviewRequest,
-	batchViolation,
-	abortStaleRun,
 	afterSettle,
+	batchViolation,
 	beginDispatch,
 	checkpointRefusal,
 	checkTransitionStart,

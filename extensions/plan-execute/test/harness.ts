@@ -4,7 +4,7 @@
  * models. No network, no credentials, no files outside a temporary directory.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,17 +21,17 @@ import {
 	type ToolCall,
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import type { TestHooks } from "./fixtures/test-hooks.ts";
 import {
 	type AgentSessionRuntime,
 	type CreateAgentSessionRuntimeFactory,
-	type ExtensionUIContext,
 	createAgentSessionFromServices,
 	createAgentSessionRuntime,
 	createAgentSessionServices,
+	type ExtensionUIContext,
 	SessionManager,
 	SettingsManager,
 } from "@earendil-works/pi-coding-agent";
+import type { TestHooks } from "./fixtures/test-hooks.ts";
 
 export const EXTENSION_PATH = fileURLToPath(new URL("../index.ts", import.meta.url));
 /** Test-only extension loaded before plan-execute; see fixtures/test-hooks.ts. */

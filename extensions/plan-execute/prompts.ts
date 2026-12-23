@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { BashGuardMode, PromptOverrides, ReviewMode } from "./config.ts";
-import { PLAN_TOOL, REVIEW_TOOL, type ImageAttachment, type ReviewTrigger } from "./state.ts";
+import { type ImageAttachment, PLAN_TOOL, REVIEW_TOOL, type ReviewTrigger } from "./state.ts";
 
 /** Tag of the system-prompt section this extension owns. */
 export const PROMPT_SECTION = "plan_execute_protocol";

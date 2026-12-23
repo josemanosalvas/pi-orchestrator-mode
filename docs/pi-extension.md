@@ -66,12 +66,13 @@ A hand-off tool must be the only tool call in its message. Otherwise every call 
 
 ### Review
 
+The planner reviews in three cases:
+
 - **The executor calls `request_plan_review`**, with a report, because the plan does not fit or a `reviewEveryToolCalls` checkpoint came up. After a checkpoint, its other tool calls are refused until it does.
 - **You write while the executor is working.** Running tool calls finish, the run stops, and the planner gets your message with a note that the work may be half done.
-
 - **The executor finishes the plan**, with `review` set to `final`. The planner gets the executor's closing message, checks the work, and either ends the task or hands off a plan for the corrections. The extension starts this review itself. It happens once per message of yours, so corrections are not reviewed again unless the executor hands back. There is none after an abort or a provider error, or when the planner ended the task itself.
 
-Otherwise, an executor that completes the plan reports and stops; finished work is not reviewed.
+Unless `review` is `final`, an executor that completes the plan reports and stops; finished work is not reviewed.
 
 With `review` set to `never`, the executor has no `request_plan_review` tool, and its prompt tells it to settle problems with the plan itself. Writing while it works still brings in the planner.
 

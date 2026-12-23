@@ -281,8 +281,8 @@ export function onUserInput(
 	}
 	if (!streaming) return { state, decision: { kind: "pass" } };
 	if (state.phase === "plan") {
-		// P1: the user's message belongs to the planner. If the planner already handed off in
-		// this run, drop that hand-off: the planner answers the new message first.
+		// The user's message belongs to the planner. If the planner already handed off in this
+		// run, drop that hand-off: the planner answers the new message first.
 		return { state: { ...state, pending: null }, decision: { kind: "pass" } };
 	}
 	const existing = state.pending?.to === "review" ? state.pending : undefined;

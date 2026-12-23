@@ -610,15 +610,16 @@ function frozenFlags(table: Record<string, readonly string[] | "any">): Readonly
 /**
  * Flags allowed after an observe command, in any position (also after `--`), and the programs
  * each one is allowed for. The program is the first word of the configured entry (`pytest` for
- * `python -m pytest`). An entry starting with `npx`, `pnpm dlx`, `yarn dlx` or `bunx` has that runner
-as its program, not a guess at the package it runs, so it gets only `--`. A flag is listed for a program only
- * when its meaning there was checked: run against node (`-v`, `--test-name-pattern`) and npm (`--`),
- * taken from each tool's documentation for the rest (pytest, go `help testflag` / `help build`,
- * cargo, ruff, mypy, mocha, jest, vitest). Each one only selects tests, changes what is reported or
- * prints a version.
+ * `python -m pytest`). An entry starting with `npx`, `pnpm dlx`, `yarn dlx` or `bunx` has that
+ * runner as its program, not a guess at the package it runs, so it gets only `--`. A flag is
+ * listed for a program only when its meaning there was checked: run against node (`-v`,
+ * `--test-name-pattern`) and npm (`--`), taken from each tool's documentation for the rest
+ * (pytest, go `help testflag` / `help build`, cargo, ruff, mypy, mocha, jest, vitest). Each one
+ * only selects tests, changes what is reported or prints a version.
  * - `--`: separator. After `npm test --` (pnpm, yarn) every word goes to the project's script,
- *   whose flags cannot be checked, so npm, pnpm and yarn (and npx, bunx) get no other flag: `-run`, for example,
- *   is Go's test filter but jest reads it as `-r -u -n` (`-u` updates snapshots).
+ *   whose flags cannot be checked, so npm, pnpm and yarn (and npx, bunx) get no other flag:
+ *   `-run`, for example, is Go's test filter but jest reads it as `-r -u -n` (`-u` updates
+ *   snapshots).
  * - `-v`, `-vv`, `--verbose`, `-q`, `--quiet`: verbosity (`node -v` prints the version).
  * - `-k` (pytest), `-run` (go), `--grep` (mocha), `--test-name-pattern` (node),
  *   `--testNamePattern` (jest, vitest): test filters. Their value is a separate plain word, or

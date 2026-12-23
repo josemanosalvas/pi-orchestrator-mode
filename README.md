@@ -2,8 +2,7 @@
 
 A strong model plans and hands a written plan to a cheaper model, which does the work and hands back when it meets a decision the plan did not make. Modelled on the Orchestrator mode of [Antigravity](https://antigravity.google).
 
-- [`extensions/plan-execute/`](extensions/plan-execute/): a [Pi](https://pi.dev) extension that runs the loop in one conversation, switching model, tools and prompt at each hand-off.
-- [`skills/plan-execute/`](skills/plan-execute/): an agent skill that follows the same protocol by prompt alone, with the executor as a delegated child. Written for [T3 Code](https://github.com/pingdotgg/t3code).
+[`extensions/plan-execute/`](extensions/plan-execute/) is a [Pi](https://pi.dev) extension that runs the loop in one conversation, switching model, tools and prompt at each hand-off.
 
 ## Pi extension
 
@@ -26,20 +25,6 @@ Name the two models in `~/.pi/agent/plan-execute.json`, using ids from `pi --lis
 
 Start `pi` and type a task. `/plan-execute on|off|status` controls the loop. Configuration, the bash guard and limitations are in [`docs/pi-extension.md`](docs/pi-extension.md).
 
-## Skill
-
-1. Copy `skills/plan-execute/` into your agent's skills directory (`~/.claude/skills/` for Claude Code).
-2. Optionally, name the executor in your global instructions (`~/.claude/CLAUDE.md`). The line gives the T3 Code provider (`claudeAgent` for Claude), the model and its options. Without it, the skill picks the next model tier down and says which.
-
-   ```markdown
-   ## plan-execute preferences
-   - Executor when the planner is a Claude model: claudeAgent / <cheaper-model-id>, effort medium.
-   ```
-
-3. Say "plan-execute" in a thread on the strong model. The mode holds until you turn it off.
-
-Outside T3 Code, the skill uses the host's own sub-agent tool, which must be able to choose the model.
-
 ## How it works
 
 1. Every user message goes to the planner, which can read, search and run tests.
@@ -47,18 +32,19 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 3. The executor carries out the plan. It hands back when a step or the verification fails twice, the plan assumed something that is not so or left a choice open, the work would go beyond the plan, or a "Re-plan if:" sign appears.
 4. After a hand-back, the planner hands off a corrected plan, reports that the work is done, or asks the user.
 
-| | Pi extension | Skill |
-|---|---|---|
-| The executor sees | The whole conversation | Only the planner's brief ([template](skills/plan-execute/brief-template.md)) |
-| Reading before the first hand-off | Told to make at most eight tool calls | As much as the open decisions need |
-| Read-only planning | Enforced: no `write` or `edit`; `bash` behind an allowlist if `bashGuard` is `allowlist` | By instruction only |
-| The user writes mid-run | The run stops and the planner reviews | The planner answers and can cancel the child |
-| The planner checks finished work | Only if `review` is `final` | Always |
-| Scheduled review after N tool calls | Optional | No |
+- The executor sees the whole conversation.
+- The planner has no `write` or `edit` tool. Its `bash` is not checked unless `bashGuard` is `allowlist`.
+- The planner is told to make at most eight tool calls before the first hand-off.
+- If you write while the executor works, the run stops and the planner takes over.
+- The planner checks finished work only if `review` is `final`. `reviewEveryToolCalls` adds a review every so many executor tool calls.
 
 ## Benchmarks
 
-[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) runs the pair against each model alone. So far the pair resolves about as many tasks as the strong model alone and usually costs more per run. Against the cheaper model alone it resolves more in some comparisons and fewer in none.
+[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) tests the extension in Pi with no other extensions or skills loaded. With the earlier planner prompt and `bashGuard` set to `allowlist`, the pair solved about as many tasks as the strong model alone and usually cost more. In one [exploratory test](https://github.com/josemanosalvas/orchestrator-bench/blob/main/docs/reports/2026-12-19-astra-lean-planner/README.md), the current prompt cost less than the planner alone. Judges ranked its patches below the earlier prompt's and, with Opus planning, below those of Opus alone.
+
+## Removed skill
+
+The `plan-execute` skill was removed because in early runs in Claude Code it cost more than Opus alone. Its last version is at [9b34204](https://github.com/josemanosalvas/pi-orchestrator-mode/tree/9b342041524670d26cb3615ff3e68d3ad05209d6/skills/plan-execute).
 
 ## Development
 

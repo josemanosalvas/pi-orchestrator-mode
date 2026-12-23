@@ -3,7 +3,7 @@ const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 19)) {
 	console.error(
 		`Node ${process.versions.node} is too old: Pi and these tests need Node >= 22.19. ` +
-			"Put a newer Node first on PATH (see docs/pi-extension.md).",
+			"Put a newer Node first on PATH.",
 	);
 	process.exit(1);
 }

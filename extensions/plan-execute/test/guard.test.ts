@@ -680,16 +680,19 @@ describe("exported guard tables", () => {
 			() => BASIC_PROGRAMS.push("rm"),
 			// @ts-expect-error a readonly array has no push
 			() => GIT_DENIED_LONG.push("x"),
-			// @ts-expect-error a ReadonlySet has no add
-			() => GIT_READ_ONLY.add("push"),
-			// @ts-expect-error a ReadonlySet has no add
-			() => GIT_LIST_FORMS.add("push"),
-			// @ts-expect-error a ReadonlySet has no delete
-			() => GIT_EXACT_OPTIONS.delete("text"),
-			// @ts-expect-error a Readonly record has no writable keys
-			() => (OBSERVE_FLAGS["--fix"] = "any"),
 		];
-		for (const write of writes.slice(0, 2)) assert.throws(write, TypeError);
-		assert.equal(writes.length, 6);
+		for (const write of writes) assert.throws(write, TypeError);
 	});
 });
+
+// Compile-time only: the type checker rejects these writes. Never called.
+function rejectedWrites(): void {
+	// @ts-expect-error a ReadonlySet has no add
+	GIT_READ_ONLY.add("push");
+	// @ts-expect-error a ReadonlySet has no add
+	GIT_LIST_FORMS.add("push");
+	// @ts-expect-error a ReadonlySet has no delete
+	GIT_EXACT_OPTIONS.delete("text");
+	// @ts-expect-error a Readonly record has no writable keys
+	OBSERVE_FLAGS["--fix"] = "any";
+}

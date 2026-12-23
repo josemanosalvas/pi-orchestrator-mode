@@ -121,6 +121,10 @@ export default function planExecute(pi: ExtensionAPI): void {
 		pi.appendEntry(STATE_ENTRY_TYPE, toPersisted(state, ledger));
 	}
 
+	function activeModel(ctx: ExtensionContext): string {
+		return ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model";
+	}
+
 	function updateStatus(ctx: ExtensionContext): void {
 		if (!ctx.hasUI) return;
 		if (!state.enabled) {
@@ -128,12 +132,7 @@ export default function planExecute(pi: ExtensionAPI): void {
 			return;
 		}
 		const label = state.phase === "execute" ? "execute" : state.planKind === "review" ? "review" : "plan";
-		const model = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model";
-		ctx.ui.setStatus(STATUS_KEY, `${label} · ${model}`);
-	}
-
-	function activeModel(ctx: ExtensionContext): string {
-		return ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model";
+		ctx.ui.setStatus(STATUS_KEY, `${label} · ${activeModel(ctx)}`);
 	}
 
 	/**

@@ -103,7 +103,11 @@ export function tableWithHeader(text: string | undefined, ...header: string[]): 
 
 /** The contents of every inline code span in `text` (outside fenced code blocks). */
 export function codeSpans(text: string): string[] {
-	return [...proseLines(text).join("\n").matchAll(/`([^`]+)`/g)].map((m) => (m[1] as string).replace(/\s*\n\s*/g, " "));
+	return [
+		...proseLines(text)
+			.join("\n")
+			.matchAll(/`([^`]+)`/g),
+	].map((m) => (m[1] as string).replace(/\s*\n\s*/g, " "));
 }
 
 /** The text between the first `start` and the next `end` after it (exclusive), if both are present. */

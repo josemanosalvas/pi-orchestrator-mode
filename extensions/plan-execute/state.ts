@@ -247,12 +247,7 @@ export type InputDecision =
  * User input (typed, RPC, SDK; never this extension's own messages). `streaming` is true when Pi
  * reports a streaming behaviour, i.e. a run is active.
  */
-export function onUserInput(
-	state: State,
-	text: string,
-	images: readonly ImageAttachment[],
-	streaming: boolean,
-): { state: State; decision: InputDecision } {
+export function onUserInput(state: State, text: string, images: readonly ImageAttachment[], streaming: boolean): { state: State; decision: InputDecision } {
 	if (!state.enabled) return { state, decision: { kind: "pass" } };
 	// A hand-off was dispatched but its run has not started (or started and is being aborted as
 	// stale): cancel it and plan with the user's message instead.
@@ -315,22 +310,12 @@ export function onUserInput(
  * calls that actually ran and succeeded count (`executed`): blocked calls and calls that failed
  * do not.
  */
-export function countExecutorToolCall(
-	state: State,
-	toolName: string,
-	reviewEvery: number,
-	executed = true,
-): { state: State; steer: boolean } {
+export function countExecutorToolCall(state: State, toolName: string, reviewEvery: number, executed = true): { state: State; steer: boolean } {
 	if (!executed || !state.enabled || state.phase !== "execute" || HANDOFF_TOOLS.has(toolName)) return { state, steer: false };
 	const executorToolCalls = state.executorToolCalls + 1;
 	let steer = false;
 	let lastCheckpointAt = state.lastCheckpointAt;
-	if (
-		reviewEvery > 0 &&
-		state.pending === null &&
-		!state.interruptRequested &&
-		executorToolCalls - lastCheckpointAt >= reviewEvery
-	) {
+	if (reviewEvery > 0 && state.pending === null && !state.interruptRequested && executorToolCalls - lastCheckpointAt >= reviewEvery) {
 		steer = true;
 		lastCheckpointAt = executorToolCalls;
 	}
@@ -378,9 +363,7 @@ export function queueFinalReview(state: State, aborted: boolean): State {
 // ---------------------------------------------------------------------------
 
 export type SettleAction =
-	| { kind: "dispatch"; transition: PendingTransition }
-	| { kind: "done"; reason: "completed" | "aborted" | "switch_failed" }
-	| { kind: "idle" };
+	{ kind: "dispatch"; transition: PendingTransition } | { kind: "done"; reason: "completed" | "aborted" | "switch_failed" } | { kind: "idle" };
 
 /**
  * Decide what happens when a run has settled. The pending transition is not cleared here.

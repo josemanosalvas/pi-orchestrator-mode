@@ -13,8 +13,7 @@ const exec: ExecLike = (command, args, options) =>
 		});
 	});
 
-const git = (cwd: string, ...args: string[]) =>
-	execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd });
+const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd });
 
 describe("workspace fingerprint", () => {
 	it("changes when a commit moves HEAD on a clean tree, and when a ref changes", async () => {

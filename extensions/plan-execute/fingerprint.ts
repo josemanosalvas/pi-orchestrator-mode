@@ -9,7 +9,11 @@
 import { createHash } from "node:crypto";
 
 export interface ExecLike {
-	(command: string, args: string[], options: { cwd: string; timeout?: number }): Promise<{
+	(
+		command: string,
+		args: string[],
+		options: { cwd: string; timeout?: number },
+	): Promise<{
 		stdout: string;
 		stderr: string;
 		code: number;

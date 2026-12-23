@@ -95,7 +95,10 @@ const TELEMETRY_FIELDS = {
 	workflow_done: fields<"workflow_done">({ enabled: true, reason: true, phase: true, transitionId: true }),
 } satisfies Record<RecordType, string[]>;
 const NESTED_FIELDS = new Set([
-	...Object.keys({ input: true, output: true, cacheRead: true, cacheWrite: true, totalTokens: true, reasoning: true } satisfies Record<keyof UsageRecord, true>),
+	...Object.keys({ input: true, output: true, cacheRead: true, cacheWrite: true, totalTokens: true, reasoning: true } satisfies Record<
+		keyof UsageRecord,
+		true
+	>),
 	...Object.keys({ custom: true, hash: true } satisfies Record<keyof PromptUse, true>),
 ]);
 
@@ -115,7 +118,8 @@ const EXPECTED_IN: Record<string, readonly string[]> = {
 
 /** The items a whole-document scan found; fails when there are none and the doc is expected to have some. */
 function scanned<T>(path: string, items: T[], what: string): T[] {
-	if (items.length === 0 && EXPECTED_IN[path]?.includes(what)) assert.fail(`${path}: no ${what} found: a doc check reads them; restore them or change the check`);
+	if (items.length === 0 && EXPECTED_IN[path]?.includes(what))
+		assert.fail(`${path}: no ${what} found: a doc check reads them; restore them or change the check`);
 	return items;
 }
 
@@ -419,7 +423,7 @@ describe("docs: names shared with the code", () => {
 			for (const [, name, , link] of named) {
 				const base = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
 				const module = (await import(join(repo(base), link as string))) as Record<string, unknown>;
-				assert.ok(name as string in module, `${name} is not exported by ${link}`);
+				assert.ok((name as string) in module, `${name} is not exported by ${link}`);
 			}
 		});
 	}

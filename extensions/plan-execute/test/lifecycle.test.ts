@@ -49,7 +49,6 @@ function assertExecutorPrompt(system: string): void {
 	assert.doesNotMatch(system, /you are the planner/);
 }
 
-
 /** Pi 1.7.0's default active tools (`DEFAULT_TOOL_NAMES`): what a user has before the loop runs. */
 const PI_DEFAULT_TOOLS = ["bash", "edit", "read", "write"];
 const PRE_PLAN_EXEC = [...PI_DEFAULT_TOOLS, "request_plan_review"].sort();
@@ -107,7 +106,10 @@ describe("plan → execute", () => {
 		assert.equal(t.calls.length, 3);
 		assert.equal(t.runs(), 2, "one planner run and exactly one executor run");
 		assert.equal(readFileSync(join(t.work, "hello.txt"), "utf8"), "hi\n");
-		assert.deepEqual(t.doneEntries().map((d) => d.reason), ["completed"]);
+		assert.deepEqual(
+			t.doneEntries().map((d) => d.reason),
+			["completed"],
+		);
 		assert.equal(t.runtime.session.model?.id, EXECUTOR.model);
 
 		const tel = t.telemetry();
@@ -126,7 +128,10 @@ describe("plan → execute", () => {
 		assert.equal(transition?.to, "execute");
 		assert.equal(transition?.model, EXECUTOR.model);
 		const fps = tel.filter((r) => r.type === "plan_fingerprint");
-		assert.deepEqual(fps.map((r) => r.at), ["start", "end"]);
+		assert.deepEqual(
+			fps.map((r) => r.at),
+			["start", "end"],
+		);
 		assert.equal(fps[1]?.changed, false);
 	});
 });
@@ -192,7 +197,11 @@ describe("execute → review → execute", () => {
 
 describe("review modes", () => {
 	const plan = (text: string) => () => reply(toolCall("exit_plan_mode", { plan: text }));
-	const transitions = (t: Harness) => t.telemetry().filter((r) => r.type === "transition").map((r) => [r.to, r.trigger]);
+	const transitions = (t: Harness) =>
+		t
+			.telemetry()
+			.filter((r) => r.type === "transition")
+			.map((r) => [r.to, r.trigger]);
 	const planDescription = (t: Harness) => {
 		const tool = t.runtime.session.getAllTools().find((x) => x.name === "exit_plan_mode");
 		return JSON.stringify(tool?.parameters);
@@ -226,8 +235,15 @@ describe("review modes", () => {
 		await t.promptUntilDone("Add a.txt");
 		assert.equal(t.pendingSteps(), 0);
 		assert.equal(readFileSync(join(t.work, "a.txt"), "utf8"), "two\n");
-		assert.deepEqual(transitions(t), [["execute", "plan"], ["review", "final"], ["execute", "plan"]]);
-		assert.deepEqual(t.doneEntries().map((d) => d.reason), ["completed"]);
+		assert.deepEqual(transitions(t), [
+			["execute", "plan"],
+			["review", "final"],
+			["execute", "plan"],
+		]);
+		assert.deepEqual(
+			t.doneEntries().map((d) => d.reason),
+			["completed"],
+		);
 		assert.equal(t.telemetry().find((r) => r.type === "session_config")?.review, "final");
 	});
 
@@ -242,11 +258,19 @@ describe("review modes", () => {
 		]);
 		await t.promptUntilDone("Go");
 		assert.equal(t.pendingSteps(), 0);
-		assert.deepEqual(transitions(t), [["execute", "plan"], ["review", "executor"], ["execute", "plan"], ["review", "final"]]);
+		assert.deepEqual(transitions(t), [
+			["execute", "plan"],
+			["review", "executor"],
+			["execute", "plan"],
+			["review", "final"],
+		]);
 		assert.equal(t.doneEntries().length, 1);
 		t.script([plan("Do Z."), () => reply("Did Z."), () => reply("Fine.")]);
 		await t.promptUntilDone("More");
-		assert.deepEqual(transitions(t).slice(4), [["execute", "plan"], ["review", "final"]]);
+		assert.deepEqual(transitions(t).slice(4), [
+			["execute", "plan"],
+			["review", "final"],
+		]);
 	});
 
 	it("final: no review when the planner answers by itself", async () => {
@@ -328,7 +352,10 @@ describe("mixed tool batch", () => {
 		await t.promptUntilDone("Do X");
 		assert.equal(t.pendingSteps(), 0);
 		assert.equal(t.runs(), 2);
-		assert.deepEqual(t.calls.map((c) => c.model), [PLANNER.model, PLANNER.model, EXECUTOR.model]);
+		assert.deepEqual(
+			t.calls.map((c) => c.model),
+			[PLANNER.model, PLANNER.model, EXECUTOR.model],
+		);
 	});
 
 	it("rejects request_plan_review batched with an edit and runs neither", async () => {
@@ -365,7 +392,10 @@ describe("model switch failure", () => {
 		assert.equal(t.calls.length, 1);
 		assert.equal(t.runs(), 1, "no executor run");
 		assert.equal(t.runtime.session.model?.id, PLANNER.model);
-		assert.deepEqual(t.doneEntries().map((d) => [d.reason, d.phase]), [["switch_failed", "plan"]]);
+		assert.deepEqual(
+			t.doneEntries().map((d) => [d.reason, d.phase]),
+			[["switch_failed", "plan"]],
+		);
 		assert.ok(
 			t.notifications.some((n) => n.type === "error" && /no credentials for nokey/.test(n.message)),
 			JSON.stringify(t.notifications),
@@ -452,7 +482,10 @@ describe("model switch failure", () => {
 		});
 		assert.equal(authAtRegistration, false, "Pi's credential snapshot does not list the provider yet");
 		assert.equal(t.runtime.session.model?.id, LATE.model, "the planner was selected after the refresh");
-		assert.deepEqual(t.notifications.filter((n) => n.type !== "info"), []);
+		assert.deepEqual(
+			t.notifications.filter((n) => n.type !== "info"),
+			[],
+		);
 	});
 
 	it("/plan-execute on refuses to enable when the planner cannot be selected", async () => {
@@ -482,7 +515,10 @@ describe("model switch failure", () => {
 		]);
 		await t.runtime.session.prompt("Hello");
 		assert.equal(t.pendingSteps(), 0);
-		assert.ok(stateEntries(t).every((e) => !e.enabled), "no enabled state was persisted");
+		assert.ok(
+			stateEntries(t).every((e) => !e.enabled),
+			"no enabled state was persisted",
+		);
 	});
 });
 
@@ -516,7 +552,10 @@ describe("user input during execution", () => {
 		unsubscribe();
 		assert.equal(await steered, "handled");
 		assert.equal(readFileSync(join(t.work, "slow.txt"), "utf8").trim(), "finished", "running tool finished");
-		assert.deepEqual(t.calls.map((c) => c.model), [PLANNER.model, EXECUTOR.model, PLANNER.model]);
+		assert.deepEqual(
+			t.calls.map((c) => c.model),
+			[PLANNER.model, EXECUTOR.model, PLANNER.model],
+		);
 		assert.equal(t.doneEntries().length, 1);
 		const review = t.telemetry().find((r) => r.type === "transition" && r.to === "review");
 		assert.equal(review?.trigger, "user");
@@ -558,9 +597,15 @@ describe("user abort", () => {
 		await t.promptUntilDone("Do Z");
 		unsubscribe();
 		assert.ok(accepted, "exit_plan_mode executed and accepted the plan");
-		assert.ok(t.notifications.some((n) => /pending hand-off was cancelled/.test(n.message)), JSON.stringify(t.notifications));
+		assert.ok(
+			t.notifications.some((n) => /pending hand-off was cancelled/.test(n.message)),
+			JSON.stringify(t.notifications),
+		);
 		assert.equal(t.runs(), 1, "no executor run after the user aborted");
-		assert.deepEqual(t.doneEntries().map((d) => [d.reason, d.phase]), [["aborted", "plan"]]);
+		assert.deepEqual(
+			t.doneEntries().map((d) => [d.reason, d.phase]),
+			[["aborted", "plan"]],
+		);
 		assert.equal(t.runtime.session.model?.id, PLANNER.model);
 		const tools = t.runtime.session.getActiveToolNames();
 		assert.ok(tools.includes("exit_plan_mode") && !tools.includes("write"), `still plan tools: ${tools}`);
@@ -585,9 +630,16 @@ describe("user abort", () => {
 		await t.promptUntilDone("Run the slow step");
 		unsubscribe();
 		assert.equal(await steered, "handled");
-		assert.deepEqual(t.calls.map((c) => c.model), [PLANNER.model, EXECUTOR.model], "no planner review after the user abort");
+		assert.deepEqual(
+			t.calls.map((c) => c.model),
+			[PLANNER.model, EXECUTOR.model],
+			"no planner review after the user abort",
+		);
 		assert.equal(t.runs(), 2);
-		assert.deepEqual(t.doneEntries().map((d) => d.reason), ["aborted"]);
+		assert.deepEqual(
+			t.doneEntries().map((d) => d.reason),
+			["aborted"],
+		);
 		assert.equal(t.telemetry().filter((r) => r.type === "transition" && r.to === "review").length, 0);
 		await new Promise((r) => setTimeout(r, 50));
 		assert.equal(t.runs(), 2, "nothing started after the settle");
@@ -649,7 +701,10 @@ describe("several held messages, some image-only", () => {
 		]);
 		await t.promptUntilDone("Run the slow step");
 		unsubscribe();
-		assert.deepEqual(await steered, messages.map(() => "handled"));
+		assert.deepEqual(
+			await steered,
+			messages.map(() => "handled"),
+		);
 	}
 
 	it("two image-only messages: no empty text in the notice or the editor", async () => {
@@ -706,8 +761,14 @@ describe("user input between a hand-off and the executor run", () => {
 		await t.promptUntilDone("Start the server");
 		assert.ok(sent);
 		assert.equal(t.pendingSteps(), 0);
-		assert.deepEqual(t.calls.map((c) => c.model), [PLANNER.model, PLANNER.model]);
-		assert.deepEqual(t.doneEntries().map((d) => [d.reason, d.phase]), [["completed", "plan"]]);
+		assert.deepEqual(
+			t.calls.map((c) => c.model),
+			[PLANNER.model, PLANNER.model],
+		);
+		assert.deepEqual(
+			t.doneEntries().map((d) => [d.reason, d.phase]),
+			[["completed", "plan"]],
+		);
 		assert.equal(t.runtime.session.model?.id, PLANNER.model);
 		const tools = t.runtime.session.getActiveToolNames();
 		assert.ok(tools.includes("exit_plan_mode") && !tools.includes("write"), `plan tools: ${tools}`);
@@ -727,8 +788,14 @@ describe("user input between a hand-off and the executor run", () => {
 		await t.promptUntilDone("Start the server");
 		assert.ok(sent);
 		assert.equal(t.pendingSteps(), 0);
-		assert.deepEqual(t.calls.map((c) => c.model), [PLANNER.model, PLANNER.model]);
-		assert.deepEqual(t.doneEntries().map((d) => [d.reason, d.phase]), [["completed", "plan"]]);
+		assert.deepEqual(
+			t.calls.map((c) => c.model),
+			[PLANNER.model, PLANNER.model],
+		);
+		assert.deepEqual(
+			t.doneEntries().map((d) => [d.reason, d.phase]),
+			[["completed", "plan"]],
+		);
 		const tools = t.runtime.session.getActiveToolNames();
 		assert.ok(tools.includes("exit_plan_mode") && !tools.includes("write"), `plan tools: ${tools}`);
 	});
@@ -794,8 +861,7 @@ describe("scheduled review gate", () => {
 describe("scheduled review counting", () => {
 	it("counts only executed tool calls, not blocked or failed ones", async () => {
 		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW_EVERY: "2" } });
-		const noCheckpoint = (call: { messages: unknown[] }) =>
-			assert.doesNotMatch(call.messages.map(textOf).join("\n"), /\[checkpoint\]/, "no checkpoint yet");
+		const noCheckpoint = (call: { messages: unknown[] }) => assert.doesNotMatch(call.messages.map(textOf).join("\n"), /\[checkpoint\]/, "no checkpoint yet");
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Echo twice.\n\nRe-plan if: never." })),
 			// Fails: the file does not exist.
@@ -828,7 +894,10 @@ describe("scheduled review counting", () => {
 		await t.promptUntilDone("Echo");
 		assert.equal(t.pendingSteps(), 0);
 		const steers = t.telemetry().filter((r) => r.type === "checkpoint_steer");
-		assert.deepEqual(steers.map((r) => r.executorToolCalls), [2]);
+		assert.deepEqual(
+			steers.map((r) => r.executorToolCalls),
+			[2],
+		);
 	});
 });
 
@@ -852,7 +921,10 @@ describe("planning without a hand-off", () => {
 		assert.ok(tel.some((r) => r.type === "bash_blocked" && r.command === "touch planned.txt"));
 		const end = tel.find((r) => r.type === "plan_fingerprint" && r.at === "end");
 		assert.equal(end?.changed, false);
-		assert.deepEqual(t.doneEntries().map((d) => [d.reason, d.phase]), [["completed", "plan"]]);
+		assert.deepEqual(
+			t.doneEntries().map((d) => [d.reason, d.phase]),
+			[["completed", "plan"]],
+		);
 	});
 
 	it("records a changed fingerprint when planning modifies the workspace (guard off, the default)", async () => {
@@ -929,10 +1001,7 @@ describe("resume and fork", () => {
 
 	it("restores the planning phase when forking from a point before the hand-off", async () => {
 		const t = await harness({ persist: true });
-		t.script([
-			() => reply(toolCall("exit_plan_mode", { plan: "Write f.txt.\n\nRe-plan if: never." })),
-			() => reply("Done."),
-		]);
+		t.script([() => reply(toolCall("exit_plan_mode", { plan: "Write f.txt.\n\nRe-plan if: never." })), () => reply("Done.")]);
 		await t.promptUntilDone("Write f");
 		assert.equal(t.runtime.session.model?.id, EXECUTOR.model);
 		const userEntry = t.runtime.session.sessionManager
@@ -953,10 +1022,7 @@ describe("resume and fork", () => {
 describe("tree navigation", () => {
 	it("rebuilds state from the branch on session_tree", async () => {
 		const t = await harness();
-		t.script([
-			() => reply(toolCall("exit_plan_mode", { plan: "Write t.txt.\n\nRe-plan if: never." })),
-			() => reply("Done."),
-		]);
+		t.script([() => reply(toolCall("exit_plan_mode", { plan: "Write t.txt.\n\nRe-plan if: never." })), () => reply("Done.")]);
 		await t.promptUntilDone("Write t");
 		let tools = t.runtime.session.getActiveToolNames();
 		assert.ok(tools.includes("request_plan_review"), `execute tools before navigating: ${tools}`);
@@ -1196,7 +1262,10 @@ describe("prompt files", () => {
 		const executorFile = join(root, "my-executor.md");
 		writeFileSync(plannerFile, `${PLANNER_TEXT}\n`);
 		writeFileSync(executorFile, EXECUTOR_TEXT);
-		const t = await harness({ root, env: { PI_PLAN_EXECUTE_PLANNER_PROMPT: plannerFile, PI_PLAN_EXECUTE_EXECUTOR_PROMPT: executorFile, PI_PLAN_EXECUTE_BASH_GUARD: "off" } });
+		const t = await harness({
+			root,
+			env: { PI_PLAN_EXECUTE_PLANNER_PROMPT: plannerFile, PI_PLAN_EXECUTE_EXECUTOR_PROMPT: executorFile, PI_PLAN_EXECUTE_BASH_GUARD: "off" },
+		});
 		t.script([
 			(call) => {
 				assert.equal(call.model, PLANNER.model);
@@ -1216,12 +1285,16 @@ describe("prompt files", () => {
 		]);
 		await t.promptUntilDone("Please add hello.txt");
 		assert.equal(t.pendingSteps(), 0);
-		assert.deepEqual(t.notifications.filter((n) => n.type === "warning"), []);
+		assert.deepEqual(
+			t.notifications.filter((n) => n.type === "warning"),
+			[],
+		);
 		const config = t.telemetry().find((r) => r.type === "session_config");
 		assert.deepEqual(config?.plannerPrompt, { custom: true, hash: sha(PLANNER_TEXT) });
 		assert.deepEqual(config?.executorPrompt, { custom: true, hash: sha(EXECUTOR_TEXT) });
 		const raw = readFileSync(t.telemetryPath, "utf8");
-		for (const leak of [plannerFile, executorFile, "my-planner", "Custom planner", "Custom executor"]) assert.ok(!raw.includes(leak), `telemetry holds ${leak}`);
+		for (const leak of [plannerFile, executorFile, "my-planner", "Custom planner", "Custom executor"])
+			assert.ok(!raw.includes(leak), `telemetry holds ${leak}`);
 	});
 
 	it("a missing prompt file is reported at load and the built-in prompt is used", async () => {

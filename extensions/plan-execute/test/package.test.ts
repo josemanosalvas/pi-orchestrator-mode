@@ -25,7 +25,12 @@ describe("package manifest", () => {
 		for (const entry of pkg.files) {
 			if (entry.includes("*")) {
 				const dir = entry.slice(0, entry.lastIndexOf("/"));
-				const pattern = new RegExp(`^${entry.slice(dir.length + 1).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`);
+				const pattern = new RegExp(
+					`^${entry
+						.slice(dir.length + 1)
+						.replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+						.replace(/\*/g, "[^/]*")}$`,
+				);
 				assert.ok(existsSync(repo(dir)) && readdirSync(repo(dir)).some((f) => pattern.test(f)), `${entry} matches nothing`);
 			} else assert.ok(existsSync(repo(entry)), `${entry} is in package.json files but does not exist`);
 		}

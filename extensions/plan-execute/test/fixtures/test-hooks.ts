@@ -25,4 +25,3 @@ export default function testHooks(pi: ExtensionAPI): void {
 		await g.__planExecuteTestHooks?.modelSelect?.(event, ctx);
 	});
 }
-

@@ -102,7 +102,10 @@ describe("links", () => {
 				if (!existsSync(join(ROOT, path))) missing.push(`${file}: names ${path}, which does not exist`);
 			}
 		}
-		assert.ok(seen.has("extensions/plan-execute/index.ts -> docs/pi-extension.md"), "the scan no longer sees the pointer to docs/pi-extension.md; it is broken");
+		assert.ok(
+			seen.has("extensions/plan-execute/index.ts -> docs/pi-extension.md"),
+			"the scan no longer sees the pointer to docs/pi-extension.md; it is broken",
+		);
 		assert.deepEqual(missing, []);
 	});
 });

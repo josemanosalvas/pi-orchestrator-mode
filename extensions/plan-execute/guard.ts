@@ -484,8 +484,25 @@ interface ListingForm {
 
 const BRANCH_LIST: ListingForm = {
 	flags: [
-		"--list", "-l", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose", "-i", "--ignore-case",
-		"--show-current", "--color", "--no-color", "--no-column", "--omit-empty", "--no-abbrev", "-q", "--quiet",
+		"--list",
+		"-l",
+		"-a",
+		"--all",
+		"-r",
+		"--remotes",
+		"-v",
+		"-vv",
+		"--verbose",
+		"-i",
+		"--ignore-case",
+		"--show-current",
+		"--color",
+		"--no-color",
+		"--no-column",
+		"--omit-empty",
+		"--no-abbrev",
+		"-q",
+		"--quiet",
 	],
 	letters: "alrvi",
 	valued: ["--points-at", "--sort", "--format", "--abbrev", "--column", "--color"],
@@ -554,9 +571,26 @@ function checkRemote(args: string[]): string | undefined {
 
 /** Options of `git config` that read (scope, type, output format), and those taking a value. */
 const CONFIG_READ_FLAGS = [
-	"--global", "--system", "--local", "--worktree", "--show-origin", "--show-scope", "--show-names", "--name-only",
-	"-z", "--null", "--bool", "--int", "--bool-or-int", "--path", "--expiry-date", "--includes", "--no-includes",
-	"--all", "--regexp", "--fixed-value",
+	"--global",
+	"--system",
+	"--local",
+	"--worktree",
+	"--show-origin",
+	"--show-scope",
+	"--show-names",
+	"--name-only",
+	"-z",
+	"--null",
+	"--bool",
+	"--int",
+	"--bool-or-int",
+	"--path",
+	"--expiry-date",
+	"--includes",
+	"--no-includes",
+	"--all",
+	"--regexp",
+	"--fixed-value",
 ];
 const CONFIG_VALUED = ["--file", "-f", "--blob", "--type", "--default", "--value", "--url"];
 const CONFIG_LEGACY_ACTIONS = ["--get", "--get-all", "--get-regexp", "--get-urlmatch", "--get-color", "--get-colorbool", "--list", "-l"];
@@ -756,9 +790,7 @@ export function checkPlanCommand(rawCommand: string, options: GuardOptions): Gua
 		const observe = checkObserve(words, options.observe);
 		if (observe?.ok) continue;
 		if (observe) {
-			return blocked(
-				`${observe.problem}. If the planner should run this, add the exact command line to observeCommands in the plan-execute config.`,
-			);
+			return blocked(`${observe.problem}. If the planner should run this, add the exact command line to observeCommands in the plan-execute config.`);
 		}
 		const program = first.text;
 		if (program.includes("/")) return blocked(`\`${program}\`: programs given as a path are not allowed while planning.`);

@@ -1,6 +1,6 @@
 # pi-orchestrator-mode
 
-A two-model plan/execute loop for coding agents: a Pi extension (`extensions/plan-execute/`).
+A two-model plan/execute loop for the Pi coding agent, in `extensions/plan-execute/`.
 
 Before finishing, `npm run check` must pass at the root.
 

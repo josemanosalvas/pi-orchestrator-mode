@@ -45,7 +45,7 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 1. Every user message goes to the planner, which can read, search and run tests.
 2. The planner answers a question itself. Otherwise it reads what the open decisions need, then hands off a plan: the design, where the work belongs, how to prove it, the details left to the executor, and a "Re-plan if:" list of signs that the plan is wrong.
 3. The executor carries out the plan. It hands back when a step or the verification fails twice, the plan assumed something that is not so or left a choice open, the work would go beyond the plan, or a "Re-plan if:" sign appears.
-4. The planner then hands off a corrected plan, reports that the work is done, or asks the user.
+4. After a hand-back, the planner hands off a corrected plan, reports that the work is done, or asks the user.
 
 | | Pi extension | Skill |
 |---|---|---|
@@ -53,6 +53,7 @@ Outside T3 Code, the skill uses the host's own sub-agent tool, which must be abl
 | Reading before the first hand-off | Told to make at most eight tool calls | As much as the open decisions need |
 | Read-only planning | Enforced: no `write` or `edit`; `bash` behind an allowlist if `bashGuard` is `allowlist` | By instruction only |
 | The user writes mid-run | The run stops and the planner reviews | The planner answers and can cancel the child |
+| The planner checks finished work | Only if `review` is `final` | Always |
 | Scheduled review after N tool calls | Optional | No |
 
 ## Benchmarks

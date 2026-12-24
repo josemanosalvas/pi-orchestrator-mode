@@ -316,12 +316,14 @@ describe("tool loadout", () => {
 		assert.deepEqual(r.removed.sort(), ["edit", "mcp__gh__create_issue", "write"]);
 		assert.deepEqual(r.added, []);
 	});
-	it("execute restores removed tools and adds request_plan_review", () => {
+	it("execute restores removed tools and adds request_plan_review only when the executor can hand back", () => {
 		const plan = toolsForPhase("plan", base, none, ["write", "edit"]);
 		const exec = toolsForPhase("execute", [...plan.active, "late_mcp_tool"], plan, ["write", "edit"]);
 		assert.ok(exec.active.includes("write") && exec.active.includes("edit") && exec.active.includes("late_mcp_tool"));
-		assert.ok(exec.active.includes("request_plan_review") && !exec.active.includes("exit_plan_mode"));
+		assert.ok(!exec.active.includes("request_plan_review") && !exec.active.includes("exit_plan_mode"));
 		assert.deepEqual(exec.removed, []);
+		const handBack = toolsForPhase("execute", plan.active, plan, ["write", "edit"], [], true);
+		assert.deepEqual(handBack.active, [...exec.active.filter((name) => name !== "late_mcp_tool"), "request_plan_review"]);
 	});
 	it("plan twice is idempotent", () => {
 		const a = toolsForPhase("plan", base, none, ["write", "edit"], ["find", "ls"]);
@@ -336,7 +338,7 @@ describe("tool loadout", () => {
 		assert.deepEqual(plan.active, ["read", "bash", "ls", "grep", "find", "exit_plan_mode"]);
 		assert.deepEqual(plan.added, ["grep", "find"]);
 		const exec = toolsForPhase("execute", plan.active, plan, ["write", "edit"]);
-		assert.deepEqual([...exec.active].sort(), [...before, "request_plan_review"].sort());
+		assert.deepEqual([...exec.active].sort(), [...before].sort());
 		assert.deepEqual(exec.added, []);
 	});
 	it("never adds a search tool the user disabled for planning", () => {
@@ -356,10 +358,10 @@ describe("tool loadout", () => {
 		assert.ok(!noGrep.active.includes("grep"));
 		assert.deepEqual([...noGrep.removed].sort(), ["edit", "write"]);
 		const exec = toolsForPhase("execute", noGrep.active, noGrep, ["write", "edit", "grep"]);
-		assert.deepEqual([...exec.active].sort(), [...before, "request_plan_review"].sort());
+		assert.deepEqual([...exec.active].sort(), [...before].sort());
 		// A ledger written by an older version that lists grep as both added and removed.
 		const old = toolsForPhase("execute", noGrep.active, { removed: ["write", "edit", "grep"], added: ["grep", "find", "ls"] }, []);
-		assert.deepEqual([...old.active].sort(), [...before, "request_plan_review"].sort());
+		assert.deepEqual([...old.active].sort(), [...before].sort());
 	});
 	it("a tool the user had is removed while planning and given back to the executor", () => {
 		const before = ["read", "bash", "edit", "write", "grep"];
@@ -367,7 +369,7 @@ describe("tool loadout", () => {
 		assert.deepEqual([...plan.removed].sort(), ["edit", "grep", "write"]);
 		assert.deepEqual(plan.added, ["find", "ls"]);
 		const exec = toolsForPhase("execute", plan.active, plan, ["write", "edit", "grep"]);
-		assert.deepEqual([...exec.active].sort(), [...before, "request_plan_review"].sort());
+		assert.deepEqual([...exec.active].sort(), [...before].sort());
 	});
 	it("off restores everything and drops hand-off tools and added tools", () => {
 		assert.deepEqual(toolsWhenOff(["read", "exit_plan_mode", "find"], { removed: ["write"], added: ["find"] }), ["read", "write"]);

@@ -16,7 +16,7 @@ The configuration file is `<agent-dir>/plan-execute.json`, where `<agent-dir>` i
 | `observeCommands` | common test, type-check and lint commands | Command lines the planner may run under the guard. A list you configure replaces the default; `[]` allows none. See [Observe commands](#observe-commands). |
 | `planDisabledTools` | `[]` | Tools to remove while planning, besides `write` and `edit`. Use it for MCP tools with side effects. |
 | `planSearchTools` | `true` | Turn on Pi's read-only `grep`, `find` and `ls` tools while planning. |
-| `review` | `"never"` | When the planner reviews the executor's work. `never`: not at all; the executor cannot hand back. `stuck`: when the executor hands back. `final`: as `stuck`, and once more when the executor finishes the plan. See [Review](#review). |
+| `review` | `"never"` | When the planner reviews the executor's work. `never`: only when you write during execution; the executor cannot hand back. `stuck`: when the executor hands back. `final`: as `stuck`, and once more when the executor finishes the plan. See [Review](#review). |
 | `reviewEveryToolCalls` | `0` | After this many executor tool calls, tell the executor to finish its current step and hand back. `0` turns it off. Needs `review` set to `stuck` or `final`. |
 | `telemetryPath` | unset | A JSONL file to append [telemetry](#telemetry) to. |
 | `plannerPromptPath`, `executorPromptPath` | unset | A file that replaces that role's prompt. A relative path is resolved against the configuration file. See [Custom prompts](#custom-prompts). |
@@ -74,7 +74,7 @@ The planner reviews in three cases:
 
 Unless `review` is `final`, an executor that completes the plan reports and stops; finished work is not reviewed.
 
-With `review` set to `never`, the default, the executor has no `request_plan_review` tool, and its prompt tells it to settle problems with the plan itself. In [a test with Luna as executor](https://github.com/josemanosalvas/pi-orchestrator-mode/issues/10), hand-backs cost about 60% more and solved no more tasks.
+With `never`, the default, the executor's prompt tells it to settle problems with the plan itself. In [a test with Luna as executor](https://github.com/josemanosalvas/pi-orchestrator-mode/issues/10), hand-backs cost about 60% more and solved no more tasks.
 
 ### Interruptions and failures
 

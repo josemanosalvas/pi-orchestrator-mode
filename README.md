@@ -35,13 +35,12 @@ Start `pi` and type a task. `/plan-execute on|off|status` controls the loop. Con
 - The planner has no `write` or `edit` tool. Its `bash` is not checked unless `bashGuard` is `allowlist`.
 - The planner is told to make at most eight tool calls before the first hand-off.
 - If you write while the executor works, the run stops and the planner takes over.
-- With `review` set to `stuck`, the plan ends with a "Re-plan if:" list of signs that it is wrong, and the executor hands back to the planner when one appears, a step or the verification fails twice, the plan assumed something that is not so or left a choice open, or the work would go beyond the plan. The planner then hands off a corrected plan, reports that the work is done, or asks the user. `reviewEveryToolCalls` adds a hand-back every so many executor tool calls.
-- With `review` set to `final`, the planner also checks finished work.
+- With `review` set to `stuck`, the executor hands back to the planner when the plan does not fit; with `final`, the planner also checks finished work. See [Review](docs/pi-extension.md#review).
 - Hand-backs are off by default: in [a test with Luna as executor](https://github.com/josemanosalvas/pi-orchestrator-mode/issues/10) they cost about 60% more and solved no more tasks.
 
 ## Benchmarks
 
-[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) compares the pair with each model alone. With the earlier planner prompt and `bashGuard` set to `allowlist`, the pair solved about as many tasks as the strong model alone and usually cost more. In one [exploratory test](https://github.com/josemanosalvas/orchestrator-bench/blob/main/docs/reports/2026-12-19-astra-lean-planner/README.md), the current prompt cost less than the planner alone. Judges ranked its patches below the earlier prompt's and, with Opus planning, below those of Opus alone.
+[orchestrator-bench](https://github.com/josemanosalvas/orchestrator-bench) compares the pair with each model alone. In its runs the executor could hand back. With the earlier planner prompt and `bashGuard` set to `allowlist`, the pair solved about as many tasks as the strong model alone and usually cost more. In one [exploratory test](https://github.com/josemanosalvas/orchestrator-bench/blob/main/docs/reports/2026-12-19-astra-lean-planner/README.md), the shorter planner prompt of that date cost less than the planner alone. Judges ranked its patches below the earlier prompt's and, with Opus planning, below those of Opus alone.
 
 ## Development
 

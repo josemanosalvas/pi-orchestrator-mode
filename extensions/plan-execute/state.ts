@@ -511,7 +511,7 @@ export function prePlanTools(active: readonly string[], ledger: ToolLedger): str
  * ledger recorded under other settings (a resumed session) is never replayed. Planning removes the
  * `planDisabled` tools the user had and activates `planAdd` (registered read-only tools the adapter
  * found) that the user did not have; the ledger records exactly those. Executing gets the pre-plan
- * list plus `request_plan_review`, unless the executor cannot hand back (`handBack` false).
+ * list, plus `request_plan_review` if the executor can hand back (`handBack`).
  */
 export function toolsForPhase(
 	phase: Phase,
@@ -519,7 +519,7 @@ export function toolsForPhase(
 	ledger: ToolLedger,
 	planDisabled: readonly string[],
 	planAdd: readonly string[] = [],
-	handBack = true,
+	handBack = false,
 ): { active: string[] } & ToolLedger {
 	const baseline = prePlanTools(active, ledger);
 	if (phase === "execute") return { active: handBack ? [...baseline, REVIEW_TOOL] : baseline, removed: [], added: [] };

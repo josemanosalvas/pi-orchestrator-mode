@@ -16,8 +16,8 @@ The configuration file is `<agent-dir>/plan-execute.json`, where `<agent-dir>` i
 | `observeCommands` | common test, type-check and lint commands | Command lines the planner may run under the guard. A list you configure replaces the default; `[]` allows none. See [Observe commands](#observe-commands). |
 | `planDisabledTools` | `[]` | Tools to remove while planning, besides `write` and `edit`. Use it for MCP tools with side effects. |
 | `planSearchTools` | `true` | Turn on Pi's read-only `grep`, `find` and `ls` tools while planning. |
-| `review` | `"stuck"` | When the planner reviews the executor's work. `never`: not at all; the executor cannot hand back. `stuck`: when the executor hands back. `final`: as `stuck`, and once more when the executor finishes the plan. See [Review](#review). |
-| `reviewEveryToolCalls` | `0` | After this many executor tool calls, tell the executor to finish its current step and hand back. `0` turns it off; so does `review` set to `never`. |
+| `review` | `"never"` | When the planner reviews the executor's work. `never`: not at all; the executor cannot hand back. `stuck`: when the executor hands back. `final`: as `stuck`, and once more when the executor finishes the plan. See [Review](#review). |
+| `reviewEveryToolCalls` | `0` | After this many executor tool calls, tell the executor to finish its current step and hand back. `0` turns it off. Needs `review` set to `stuck` or `final`. |
 | `telemetryPath` | unset | A JSONL file to append [telemetry](#telemetry) to. |
 | `plannerPromptPath`, `executorPromptPath` | unset | A file that replaces that role's prompt. A relative path is resolved against the configuration file. See [Custom prompts](#custom-prompts). |
 
@@ -48,7 +48,7 @@ While the loop is on, the extension selects the model for each phase. A model pi
 
 ### Custom prompts
 
-The built-in prompts are [`prompts/planner.md`](../extensions/plan-execute/prompts/planner.md) and [`prompts/executor.md`](../extensions/plan-execute/prompts/executor.md); with `review` set to `never`, they are the files of the same names in [`prompts/no-review/`](../extensions/plan-execute/prompts/no-review/). A file named by `plannerPromptPath` or `executorPromptPath` replaces one of them verbatim. Tools, the guard and hand-offs do not change, so a replacement must still tell the planner to hand off with `exit_plan_mode` and the executor to hand back with `request_plan_review` (unless `review` is `never`), and a planner prompt must say what `bash` may do.
+The built-in prompts are `planner.md` and `executor.md` in [`prompts/no-review/`](../extensions/plan-execute/prompts/no-review/); with `review` set to `stuck` or `final`, they are [`prompts/planner.md`](../extensions/plan-execute/prompts/planner.md) and [`prompts/executor.md`](../extensions/plan-execute/prompts/executor.md). A file named by `plannerPromptPath` or `executorPromptPath` replaces one of them verbatim. Tools, the guard and hand-offs do not change, so a replacement must still tell the planner to hand off with `exit_plan_mode` and, unless `review` is `never`, the executor to hand back with `request_plan_review`, and a planner prompt must say what `bash` may do.
 
 A missing, unreadable or empty file produces a warning, and the built-in prompt is used.
 
@@ -60,7 +60,7 @@ Every user message goes to the planner. It keeps every tool the [configuration](
 
 ### Hand-off
 
-After `exit_plan_mode`, the extension switches to the executor's model and thinking level and starts a new run with the plan. The executor gets the tools you had before planning, plus `request_plan_review` unless `review` is `never`.
+After `exit_plan_mode`, the extension switches to the executor's model and thinking level and starts a new run with the plan. The executor gets the tools you had before planning, plus `request_plan_review` if `review` is `stuck` or `final`.
 
 A hand-off tool must be the only tool call in its message. Otherwise every call in the message is rejected and the model tries again.
 
@@ -68,13 +68,13 @@ A hand-off tool must be the only tool call in its message. Otherwise every call 
 
 The planner reviews in three cases:
 
-- **The executor calls `request_plan_review`**, with a report, because the plan does not fit or a `reviewEveryToolCalls` checkpoint came up. After a checkpoint, its other tool calls are refused until it does.
 - **You write while the executor is working.** Running tool calls finish, the run stops, and the planner gets your message with a note that the work may be half done.
+- **The executor calls `request_plan_review`**, with `review` set to `stuck` or `final`. It sends a report, because the plan does not fit or a `reviewEveryToolCalls` checkpoint came up. After a checkpoint, its other tool calls are refused until it does.
 - **The executor finishes the plan**, with `review` set to `final`. The planner gets the executor's closing message, checks the work, and either ends the task or hands off a plan for the corrections. The extension starts this review itself. It happens once per message of yours, so corrections are not reviewed again unless the executor hands back. There is none after an abort or a provider error, or when the planner ended the task itself.
 
 Unless `review` is `final`, an executor that completes the plan reports and stops; finished work is not reviewed.
 
-With `review` set to `never`, the executor has no `request_plan_review` tool, and its prompt tells it to settle problems with the plan itself. Writing while it works still brings in the planner.
+With `review` set to `never`, the default, the executor has no `request_plan_review` tool, and its prompt tells it to settle problems with the plan itself. In [a test with Luna as executor](https://github.com/josemanosalvas/pi-orchestrator-mode/issues/10), hand-backs cost about 60% more and solved no more tasks.
 
 ### Interruptions and failures
 

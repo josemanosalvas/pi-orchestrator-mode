@@ -240,13 +240,16 @@ describe("docs: configuration reference", () => {
 		const table = tableWithHeader(configSection(), "Environment variable", "Overrides");
 		found(table, `${DOC_PATH} environment variable table`);
 		assert.deepEqual(sorted(table.rows.map((r) => firstSpan(r[0]) ?? "")), sorted(Object.values(ENV)), "variables in the table vs ENV");
+		// Scheduled reviews need a review mode other than the default, `never`.
+		const base = { [ENV.review]: "stuck" };
+		const without = loadConfig({ agentDir: "/none", env: base, readFile: quietRead({}) }).config;
 		for (const [name = "", overrides = ""] of table.rows) {
 			const variable = firstSpan(name) as string;
 			const set = CONFIG_KEYS.filter((key) => {
 				const sample = ENV_SAMPLE[key];
 				if (sample === undefined) return false;
-				const loaded = loadConfig({ agentDir: "/none", env: { [variable]: sample }, readFile: quietRead({}) });
-				return JSON.stringify(loaded.config[key]) !== JSON.stringify(defaultConfig()[key]);
+				const loaded = loadConfig({ agentDir: "/none", env: { ...base, [variable]: sample }, readFile: quietRead({}) });
+				return JSON.stringify(loaded.config[key]) !== JSON.stringify(without[key]);
 			});
 			assert.deepEqual(set, codeSpans(withoutParens(overrides)).slice(0, 1), `${variable}: the table says it overrides "${overrides}"`);
 			// Values listed in parentheses, such as `1`/`0`, must be accepted.

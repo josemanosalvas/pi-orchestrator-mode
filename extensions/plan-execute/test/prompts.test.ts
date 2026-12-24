@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ALWAYS_PLAN_DISABLED, BASH_GUARD_MODES, loadConfig, PLAN_SEARCH_TOOLS, REVIEW_MODES } from "../config.ts";
+import { ALWAYS_PLAN_DISABLED, BASH_GUARD_MODES, defaultConfig, loadConfig, PLAN_SEARCH_TOOLS, REVIEW_MODES } from "../config.ts";
 import { BASIC_PROGRAMS, checkPlanCommand } from "../guard.ts";
 import {
 	BASH_GUARD_PLACEHOLDER,
@@ -82,13 +82,20 @@ describe("review modes", () => {
 	/** `## ` sections of a prompt by heading; the text before the first one is under "". */
 	const sections = (text: string) => new Map(text.split(/^## /m).map((part, i) => (i === 0 ? ["", part] : [part.slice(0, part.indexOf("\n")), part])));
 
-	it("stuck and final use the same prompts and hand-off message, and they are the defaults", () => {
-		const base = rolePrompts({ bashGuard: "off" });
-		for (const review of ["stuck", "final"] as const) {
-			assert.deepEqual(rolePrompts({ bashGuard: "off", review }), base, review);
-			assert.equal(handoffMessage("p", review), handoffMessage("p"), review);
-			assert.match(planParameterDescription(review), /'Re-plan if:'/);
-		}
+	it("stuck and final use the same prompts and hand-off message", () => {
+		const base = rolePrompts({ bashGuard: "off", review: "stuck" });
+		assert.match(base.planner.text, /Re-plan if/);
+		assert.ok(base.executor.text.includes(REVIEW_TOOL));
+		assert.deepEqual(rolePrompts({ bashGuard: "off", review: "final" }), base);
+		assert.equal(handoffMessage("p", "final"), handoffMessage("p", "stuck"));
+		for (const review of ["stuck", "final"] as const) assert.match(planParameterDescription(review), /'Re-plan if:'/);
+	});
+
+	it("never is the default: prompts and hand-off message without a review mode are its", () => {
+		assert.equal(defaultConfig().review, "never");
+		assert.deepEqual(rolePrompts({ bashGuard: "off" }), rolePrompts({ bashGuard: "off", review: "never" }));
+		assert.equal(builtinPlannerPrompt("off"), builtinPlannerPrompt("off", "never"));
+		assert.equal(handoffMessage("p"), handoffMessage("p", "never"));
 	});
 
 	it("never: nothing the models are sent mentions handing back", () => {
@@ -101,7 +108,7 @@ describe("review modes", () => {
 		assert.match(handoffMessage("p", "never"), /settle it yourself/);
 	});
 
-	it("never: the sections that do not concern reviews are those of the default prompts", () => {
+	it("never: the sections that do not concern reviews are those of the prompts with hand-backs", () => {
 		const same = { "planner.md": ["Read-only", "How much to plan", "Hand-off", "Review turns", "Precedence"], "executor.md": ["Carry out the plan"] };
 		for (const [name, headings] of Object.entries(same)) {
 			const base = sections(promptFile(name));
@@ -155,8 +162,8 @@ describe("prompt files and the code agree on names", () => {
 	});
 
 	it("the hand-off names the hand-back tool; a review lists the ways to end it, except after a cancelled hand-off", () => {
-		assert.ok(handoffMessage("p").includes(REVIEW_TOOL));
-		assert.match(handoffMessage("p"), /<plan>\np\n<\/plan>/);
+		assert.ok(handoffMessage("p", "stuck").includes(REVIEW_TOOL));
+		assert.match(handoffMessage("p", "stuck"), /<plan>\np\n<\/plan>/);
 		for (const trigger of ["executor", "scheduled", "user", "final"] as const) {
 			const text = reviewMessage({ trigger, userText: [], userImages: [] });
 			assert.match(text, /what to undo/, trigger);

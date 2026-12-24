@@ -38,7 +38,7 @@ function promptFile(role: "planner" | "executor", review: ReviewMode): string {
  * `prompts/bash-guard/` in place of the placeholder (continuation lines indented to sit inside
  * its list item).
  */
-export function builtinPlannerPrompt(bashGuard: BashGuardMode, review: ReviewMode = "stuck"): string {
+export function builtinPlannerPrompt(bashGuard: BashGuardMode, review: ReviewMode = "never"): string {
 	const paragraph = load(`bash-guard/${bashGuard}.md`).replace(/\n/g, "\n  ");
 	return load(promptFile("planner", review)).replace(BASH_GUARD_PLACEHOLDER, paragraph);
 }
@@ -53,7 +53,7 @@ export interface RolePrompt {
 
 export interface RolePromptSettings {
 	bashGuard: BashGuardMode;
-	/** Default `stuck`. */
+	/** Default `never`. */
 	review?: ReviewMode;
 	overrides?: PromptOverrides;
 }
@@ -70,7 +70,7 @@ function rolePrompt(text: string, custom: boolean): RolePrompt {
 export function rolePrompts(settings: RolePromptSettings): { planner: RolePrompt; executor: RolePrompt } {
 	const planner = settings.overrides?.planner;
 	const executor = settings.overrides?.executor;
-	const review = settings.review ?? "stuck";
+	const review = settings.review ?? "never";
 	return {
 		planner: planner ? rolePrompt(planner.text, true) : rolePrompt(builtinPlannerPrompt(settings.bashGuard, review), false),
 		executor: executor ? rolePrompt(executor.text, true) : rolePrompt(load(promptFile("executor", review)), false),
@@ -89,7 +89,7 @@ export function planParameterDescription(review: ReviewMode): string {
 	return review === "never" ? `${base}.` : `${base}; then a short 'Re-plan if:' list of a few signs specific to this task.`;
 }
 
-export function handoffMessage(plan: string, review: ReviewMode = "stuck"): string {
+export function handoffMessage(plan: string, review: ReviewMode = "never"): string {
 	const whenItDoesNotFit =
 		review === "never"
 			? "When a step keeps failing, the plan assumed something that is not so, or you have to decide something the plan did not, settle it yourself in the way that best serves the plan's goal, and say so in your final message."

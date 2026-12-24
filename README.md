@@ -1,6 +1,6 @@
 # pi-orchestrator-mode
 
-A strong model plans and hands a written plan to a cheaper model, which does the work and hands back when it meets a decision the plan did not make. Modelled on the Orchestrator mode of [Antigravity](https://antigravity.google).
+A strong model plans and hands a written plan to a cheaper model, which does the work. Modelled on the Orchestrator mode of [Antigravity](https://antigravity.google).
 
 [`extensions/plan-execute/`](extensions/plan-execute/) is a [Pi](https://pi.dev) extension that runs the loop in one conversation, switching model, tools and prompt at each hand-off.
 
@@ -28,15 +28,16 @@ Start `pi` and type a task. `/plan-execute on|off|status` controls the loop. Con
 ## How it works
 
 1. Every user message goes to the planner, which can read, search and run tests.
-2. The planner answers a question itself. Otherwise it reads what the open decisions need, then hands off a plan: the design, where the work belongs, how to prove it, the details left to the executor, and a "Re-plan if:" list of signs that the plan is wrong.
-3. The executor carries out the plan. It hands back when a step or the verification fails twice, the plan assumed something that is not so or left a choice open, the work would go beyond the plan, or a "Re-plan if:" sign appears.
-4. After a hand-back, the planner hands off a corrected plan, reports that the work is done, or asks the user.
+2. The planner answers a question itself. Otherwise it reads what the open decisions need, then hands off a plan: the design, where the work belongs, how to prove it, and the details left to the executor.
+3. The executor carries out the plan and settles by itself what the plan got wrong or left open.
 
 - The executor sees the whole conversation.
 - The planner has no `write` or `edit` tool. Its `bash` is not checked unless `bashGuard` is `allowlist`.
 - The planner is told to make at most eight tool calls before the first hand-off.
 - If you write while the executor works, the run stops and the planner takes over.
-- The planner checks finished work only if `review` is `final`. `reviewEveryToolCalls` adds a review every so many executor tool calls.
+- With `review` set to `stuck`, the plan ends with a "Re-plan if:" list of signs that it is wrong, and the executor hands back to the planner when one appears, a step or the verification fails twice, the plan assumed something that is not so or left a choice open, or the work would go beyond the plan. The planner then hands off a corrected plan, reports that the work is done, or asks the user. `reviewEveryToolCalls` adds a hand-back every so many executor tool calls.
+- With `review` set to `final`, the planner also checks finished work.
+- Hand-backs are off by default: in [a test with Luna as executor](https://github.com/josemanosalvas/pi-orchestrator-mode/issues/10) they cost about 60% more and solved no more tasks.
 
 ## Benchmarks
 

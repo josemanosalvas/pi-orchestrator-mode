@@ -51,7 +51,10 @@ function assertExecutorPrompt(system: string): void {
 
 /** Pi 1.7.0's default active tools (`DEFAULT_TOOL_NAMES`): what a user has before the loop runs. */
 const PI_DEFAULT_TOOLS = ["bash", "edit", "read", "write"];
+/** The executor's tools when it can hand back. */
 const PRE_PLAN_EXEC = [...PI_DEFAULT_TOOLS, "request_plan_review"].sort();
+/** `review` is `never` unless a test asks for hand-backs. */
+const STUCK = { PI_PLAN_EXECUTE_REVIEW: "stuck" };
 
 function sorted(names: readonly string[]): string[] {
 	return [...names].sort();
@@ -70,14 +73,14 @@ function stateEntries(t: Harness): Array<{ phase: string; removedTools: string[]
 		.map((e) => (e as { data: { phase: string; removedTools: string[]; enabled: boolean } }).data);
 }
 
-function assertExecTools(tools: string[]): void {
+function assertExecTools(tools: string[], handBack: boolean): void {
 	assert.ok(tools.includes("write") && tools.includes("edit"), `exec tools include write/edit: ${tools}`);
-	assert.ok(tools.includes("request_plan_review"), `exec tools include request_plan_review: ${tools}`);
+	assert.equal(tools.includes("request_plan_review"), handBack, `request_plan_review in exec tools: ${tools}`);
 	assert.ok(!tools.includes("exit_plan_mode"), `exec tools must not include exit_plan_mode: ${tools}`);
 }
 
 describe("plan → execute", () => {
-	it("hands off to exactly one executor run on the executor model", async () => {
+	it("hands off to exactly one executor run on the executor model, which cannot hand back by default", async () => {
 		const t = await harness();
 		t.script([
 			(call) => {
@@ -88,11 +91,14 @@ describe("plan → execute", () => {
 			},
 			(call) => {
 				assert.equal(call.model, EXECUTOR.model);
-				assertExecTools(call.tools);
+				assertExecTools(call.tools, false);
+				assert.deepEqual(sorted(call.tools), PI_DEFAULT_TOOLS);
 				assert.match(call.system, /you are the executor/);
 				assert.doesNotMatch(call.system, /you are the planner/);
+				assert.doesNotMatch(call.system, /request_plan_review/);
 				assert.equal(call.last?.role, "user");
 				assert.match(textOf(call.last), /^\[plan handoff\]/);
+				assert.doesNotMatch(textOf(call.last), /request_plan_review/);
 				assert.match(textOf(call.last), /Create hello\.txt/);
 				return reply(toolCall("write", { path: "hello.txt", content: "hi\n" }));
 			},
@@ -138,11 +144,14 @@ describe("plan → execute", () => {
 
 describe("execute → review → execute", () => {
 	it("hands back with request_plan_review and resumes with a corrected plan", async () => {
-		const t = await harness();
+		const t = await harness({ env: STUCK });
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Edit src/a.js.\n\nRe-plan if: src/a.js is missing." })),
 			(call) => {
 				assert.equal(call.model, EXECUTOR.model);
+				assertExecTools(call.tools, true);
+				assert.match(call.system, /request_plan_review/);
+				assert.match(textOf(call.last), /request_plan_review/);
 				return reply(
 					toolCall("request_plan_review", {
 						report: "Done: nothing. Observed: src/a.js does not exist. Left: all. Decision: which file?",
@@ -160,7 +169,7 @@ describe("execute → review → execute", () => {
 			},
 			(call) => {
 				assert.equal(call.model, EXECUTOR.model);
-				assertExecTools(call.tools);
+				assertExecTools(call.tools, true);
 				assert.match(textOf(call.last), /Create notes\.txt instead/);
 				return reply("Created nothing; reporting done for the test.");
 			},
@@ -212,7 +221,7 @@ describe("review modes", () => {
 		t.script([
 			plan("Create a.txt."),
 			(call) => {
-				assertExecTools(call.tools);
+				assertExecTools(call.tools, true);
 				return reply(toolCall("write", { path: "a.txt", content: "one\n" }));
 			},
 			() => reply("Created a.txt."),
@@ -318,14 +327,14 @@ describe("review modes", () => {
 
 	it("a changed setting changes the exit_plan_mode description on reload, both ways", async () => {
 		const t = await harness();
-		assert.match(planDescription(t), /Re-plan if/);
-		process.env.PI_PLAN_EXECUTE_REVIEW = "never";
-		await t.runtime.session.extensionRunner.emit({ type: "session_start", reason: "reload" });
 		assert.doesNotMatch(planDescription(t), /Re-plan if/);
+		process.env.PI_PLAN_EXECUTE_REVIEW = "stuck";
+		await t.runtime.session.extensionRunner.emit({ type: "session_start", reason: "reload" });
+		assert.match(planDescription(t), /Re-plan if/);
 		assertPlanTools(t.runtime.session.getActiveToolNames());
 		delete process.env.PI_PLAN_EXECUTE_REVIEW;
 		await t.runtime.session.extensionRunner.emit({ type: "session_start", reason: "reload" });
-		assert.match(planDescription(t), /Re-plan if/);
+		assert.doesNotMatch(planDescription(t), /Re-plan if/);
 	});
 });
 
@@ -359,7 +368,7 @@ describe("mixed tool batch", () => {
 	});
 
 	it("rejects request_plan_review batched with an edit and runs neither", async () => {
-		const t = await harness();
+		const t = await harness({ env: STUCK });
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Write x.txt.\n\nRe-plan if: never." })),
 			() =>
@@ -447,7 +456,7 @@ describe("model switch failure", () => {
 			},
 			(call) => {
 				assert.equal(call.model, EXECUTOR.model);
-				assertExecTools(call.tools);
+				assertExecTools(call.tools, false);
 				assertExecutorPrompt(call.system);
 				return reply("Done.");
 			},
@@ -803,7 +812,7 @@ describe("user input between a hand-off and the executor run", () => {
 
 describe("scheduled review", () => {
 	it("steers the executor to hand back after N tool calls", async () => {
-		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW_EVERY: "2" } });
+		const t = await harness({ env: { ...STUCK, PI_PLAN_EXECUTE_REVIEW_EVERY: "2" } });
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Echo three times.\n\nRe-plan if: never." })),
 			() => reply(toolCall("bash", { command: "echo one" })),
@@ -834,7 +843,7 @@ describe("scheduled review", () => {
 
 describe("scheduled review gate", () => {
 	it("refuses the executor's other tools after a checkpoint until it hands back", async () => {
-		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW_EVERY: "1" } });
+		const t = await harness({ env: { ...STUCK, PI_PLAN_EXECUTE_REVIEW_EVERY: "1" } });
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Echo twice.\n\nRe-plan if: never." })),
 			() => reply(toolCall("bash", { command: "echo one > one.txt" })),
@@ -860,7 +869,7 @@ describe("scheduled review gate", () => {
 
 describe("scheduled review counting", () => {
 	it("counts only executed tool calls, not blocked or failed ones", async () => {
-		const t = await harness({ env: { PI_PLAN_EXECUTE_REVIEW_EVERY: "2" } });
+		const t = await harness({ env: { ...STUCK, PI_PLAN_EXECUTE_REVIEW_EVERY: "2" } });
 		const noCheckpoint = (call: { messages: unknown[] }) => assert.doesNotMatch(call.messages.map(textOf).join("\n"), /\[checkpoint\]/, "no checkpoint yet");
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Echo twice.\n\nRe-plan if: never." })),
@@ -938,7 +947,7 @@ describe("planning without a hand-off", () => {
 
 describe("resume and fork", () => {
 	it("restores the phase, tools and model on resume, and plans again on the next user message", async () => {
-		const first = await harness({ persist: true });
+		const first = await harness({ persist: true, env: STUCK });
 		first.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Write r.txt.\n\nRe-plan if: never." })),
 			() => reply(toolCall("write", { path: "r.txt", content: "r" })),
@@ -961,10 +970,10 @@ describe("resume and fork", () => {
 		await first.dispose();
 		h = undefined;
 
-		const second = await harness({ root, openSession: sessionFile, persist: true });
+		const second = await harness({ root, openSession: sessionFile, persist: true, env: STUCK });
 		assert.equal(second.runtime.session.model?.id, EXECUTOR.model, "model reconciled with the restored execute phase");
 		const tools = second.runtime.session.getActiveToolNames();
-		assertExecTools(tools);
+		assertExecTools(tools, true);
 		assert.deepEqual(sorted(tools), PRE_PLAN_EXEC, "resumed execute tools equal the pre-plan list");
 		assert.equal(second.statuses[second.statuses.length - 1], "execute · faux/executor-model");
 		second.script([
@@ -981,7 +990,7 @@ describe("resume and fork", () => {
 	});
 
 	it("persists only state entries whose phase and tool list agree", async () => {
-		const t = await harness({ persist: true });
+		const t = await harness({ persist: true, env: STUCK });
 		t.script([
 			() => reply(toolCall("exit_plan_mode", { plan: "Write p.txt.\n\nRe-plan if: never." })),
 			() => reply(toolCall("request_plan_review", { report: "Done: none. Observed: x. Left: all. Decision: which?" })),
@@ -1021,7 +1030,7 @@ describe("resume and fork", () => {
 
 describe("tree navigation", () => {
 	it("rebuilds state from the branch on session_tree", async () => {
-		const t = await harness();
+		const t = await harness({ env: STUCK });
 		t.script([() => reply(toolCall("exit_plan_mode", { plan: "Write t.txt.\n\nRe-plan if: never." })), () => reply("Done.")]);
 		await t.promptUntilDone("Write t");
 		let tools = t.runtime.session.getActiveToolNames();
@@ -1085,7 +1094,7 @@ describe("/plan-execute command", () => {
 
 describe("plan-phase search tools", () => {
 	it("offers Pi's grep, find and ls while planning and gives the executor exactly the pre-plan tools", async () => {
-		const t = await harness();
+		const t = await harness({ env: STUCK });
 		t.script([
 			(call) => {
 				assertPlanTools(call.tools);
@@ -1125,7 +1134,7 @@ describe("plan-phase search tools", () => {
 				return reply(toolCall("exit_plan_mode", { plan: "Say done.\n\nRe-plan if: never." }));
 			},
 			(call) => {
-				assert.deepEqual(sorted(call.tools), [...PRE_PLAN_EXEC, "ls"].sort());
+				assert.deepEqual(sorted(call.tools), [...PI_DEFAULT_TOOLS, "ls"].sort());
 				return reply("Done.");
 			},
 		]);
@@ -1190,7 +1199,7 @@ describe("resume with changed tool settings", () => {
 				return reply(toolCall("exit_plan_mode", { plan: "Say done.\n\nRe-plan if: never." }));
 			},
 			(call) => {
-				assert.deepEqual(sorted(call.tools), PRE_PLAN_EXEC, "executor tools equal the pre-plan list");
+				assert.deepEqual(sorted(call.tools), PI_DEFAULT_TOOLS, "executor tools equal the pre-plan list");
 				return reply("Done.");
 			},
 		]);
@@ -1278,7 +1287,7 @@ describe("prompt files", () => {
 				assert.equal(call.model, EXECUTOR.model);
 				assert.ok(call.system.includes(EXECUTOR_TEXT));
 				assert.ok(!call.system.includes(PLANNER_TEXT));
-				assertExecTools(call.tools);
+				assertExecTools(call.tools, false);
 				return reply(toolCall("write", { path: "hello.txt", content: "hi\n" }));
 			},
 			() => reply("Created hello.txt."),

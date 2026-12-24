@@ -132,7 +132,7 @@ export function defaultConfig(): PlanExecuteConfig {
 		observeCommands: [...DEFAULT_OBSERVE_COMMANDS],
 		planDisabledTools: [],
 		planSearchTools: true,
-		review: "stuck",
+		review: "never",
 		reviewEveryToolCalls: 0,
 	};
 }

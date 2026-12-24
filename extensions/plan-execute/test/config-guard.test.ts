@@ -65,6 +65,7 @@ describe("config", () => {
 					executor: { provider: "p", model: "small" },
 					observeCommands: ["npm test"],
 					planDisabledTools: ["mcp__x__write"],
+					review: "stuck",
 					reviewEveryToolCalls: 10,
 					telemetryPath: "/t.jsonl",
 				}),
@@ -85,6 +86,7 @@ describe("config", () => {
 				PI_PLAN_EXECUTE_CONFIG: "/custom.json",
 				PI_PLAN_EXECUTE_PLANNER: "prov/org/model-x:xhigh",
 				PI_PLAN_EXECUTE_ENABLED: "off",
+				PI_PLAN_EXECUTE_REVIEW: "stuck",
 				PI_PLAN_EXECUTE_REVIEW_EVERY: "3",
 				PI_PLAN_EXECUTE_TELEMETRY: "/env.jsonl",
 				PI_PLAN_EXECUTE_BASH_GUARD: "off",
@@ -118,14 +120,17 @@ describe("config", () => {
 		const load = (file: object, env: Record<string, string> = {}) =>
 			loadConfig({ agentDir: "/a", env, readFile: files({ "/a/plan-execute.json": JSON.stringify(file) }) });
 		const bad = load({ review: "always" }, { PI_PLAN_EXECUTE_REVIEW: "yes" });
-		assert.equal(bad.config.review, "stuck");
+		assert.equal(bad.config.review, "never");
 		assert.deepEqual(
 			bad.errors.map((e) => /must be one of never, stuck, final/.test(e)),
 			[true, true],
 		);
-		const never = load({ reviewEveryToolCalls: 5 }, { PI_PLAN_EXECUTE_REVIEW: "never" });
-		assert.equal(never.config.reviewEveryToolCalls, 0);
-		assert.match(never.errors.join(), /`reviewEveryToolCalls` is ignored/);
+		for (const never of [load({ reviewEveryToolCalls: 5 }), load({ review: "stuck", reviewEveryToolCalls: 5 }, { PI_PLAN_EXECUTE_REVIEW: "never" })]) {
+			assert.equal(never.config.review, "never");
+			assert.equal(never.config.reviewEveryToolCalls, 0);
+			assert.match(never.errors.join(), /`reviewEveryToolCalls` is ignored/);
+		}
+		assert.deepEqual(load({ review: "stuck", reviewEveryToolCalls: 5 }).errors, []);
 		assert.deepEqual(load({ review: "final", reviewEveryToolCalls: 5 }).errors, []);
 	});
 	it("parses model refs", () => {

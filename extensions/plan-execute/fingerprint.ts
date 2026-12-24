@@ -30,41 +30,44 @@ export interface Fingerprint {
 /** Returns undefined when `cwd` is not inside a git work tree or git is unavailable. */
 export async function workspaceFingerprint(exec: ExecLike, cwd: string): Promise<Fingerprint | undefined> {
 	try {
-		const inside = await exec("git", ["rev-parse", "--is-inside-work-tree"], { cwd, timeout: 10_000 });
-		if (inside.code !== 0 || inside.stdout.trim() !== "true") return undefined;
-		const status = await exec("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd, timeout: 30_000 });
+		// Fails outside a work tree. The `##` line names the branch HEAD is on.
+		const status = await exec("git", ["status", "--porcelain=v1", "--branch", "--no-ahead-behind", "--untracked-files=all"], {
+			cwd,
+			timeout: 30_000,
+		});
 		if (status.code !== 0) return undefined;
-		const head = await exec("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd, timeout: 10_000 });
-		const hasHead = head.code === 0;
-		// Commits, new branches and tags change refs without touching the working tree.
-		const refs = await exec("git", ["for-each-ref", "--format=%(refname) %(objectname)"], { cwd, timeout: 30_000 });
-		const symbolicHead = await exec("git", ["symbolic-ref", "-q", "HEAD"], { cwd, timeout: 10_000 });
-		const diff = hasHead
-			? await exec("git", ["diff", "HEAD", "--binary", "--no-color", "--no-ext-diff"], { cwd, timeout: 60_000 })
-			: await exec("git", ["diff", "--cached", "--binary", "--no-color", "--no-ext-diff"], { cwd, timeout: 60_000 });
-		const untracked = await exec("git", ["ls-files", "--others", "--exclude-standard", "-z"], { cwd, timeout: 30_000 });
-		const files = untracked.stdout.split("\0").filter(Boolean).sort();
+		const entries = status.stdout.split("\n").filter((line) => line && !line.startsWith("## "));
+		// Commits, new branches and tags change HEAD or refs without touching the working tree.
+		const refs = await exec("git", ["show-ref", "--head"], { cwd, timeout: 30_000 });
+		const hasHead = /^\S+ HEAD$/m.test(refs.stdout);
+		// Status covers the whole repository, so without tracked or untracked entries these are empty.
+		let diff = "";
+		if (entries.some((line) => !line.startsWith("??"))) {
+			const base = hasHead ? "HEAD" : "--cached";
+			diff = (await exec("git", ["diff", base, "--binary", "--no-color", "--no-ext-diff"], { cwd, timeout: 60_000 })).stdout;
+		}
+		let files: string[] = [];
+		if (entries.some((line) => line.startsWith("??"))) {
+			const untracked = await exec("git", ["ls-files", "--others", "--exclude-standard", "-z"], { cwd, timeout: 30_000 });
+			files = untracked.stdout.split("\0").filter(Boolean).sort();
+		}
 		let untrackedHash = "";
 		if (files.length > 0) {
 			const hashed = await exec("git", ["hash-object", "--", ...files], { cwd, timeout: 60_000 });
 			untrackedHash = hashed.stdout;
 		}
 		const hash = createHash("sha256")
-			.update(hasHead ? head.stdout : "")
-			.update("\0")
-			.update(symbolicHead.stdout)
-			.update("\0")
 			.update(refs.stdout)
 			.update("\0")
 			.update(status.stdout)
 			.update("\0")
-			.update(diff.stdout)
+			.update(diff)
 			.update("\0")
 			.update(files.join("\0"))
 			.update("\0")
 			.update(untrackedHash)
 			.digest("hex");
-		return { hash, statusLines: status.stdout.split("\n").filter(Boolean).length };
+		return { hash, statusLines: entries.length };
 	} catch {
 		return undefined;
 	}

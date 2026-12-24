@@ -40,6 +40,38 @@ describe("workspace fingerprint", () => {
 			rmSync(dir, { recursive: true, force: true });
 		}
 	});
+	it("changes with every kind of workspace change, before and after the first commit", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "pi-plan-execute-fp-"));
+		try {
+			const seen = new Set<string>();
+			const step = async (name: string, statusLines: number) => {
+				const fp = await workspaceFingerprint(exec, dir);
+				assert.ok(fp, name);
+				assert.equal(fp.statusLines, statusLines, name);
+				assert.ok(!seen.has(fp.hash), `${name} reads as a change`);
+				seen.add(fp.hash);
+			};
+			git(dir, "init", "-q");
+			await step("empty repository", 0);
+			writeFileSync(join(dir, "a.txt"), "a\n");
+			await step("untracked file", 1);
+			writeFileSync(join(dir, "a.txt"), "b\n");
+			await step("other untracked contents", 1);
+			git(dir, "add", ".");
+			await step("staged before the first commit", 1);
+			git(dir, "commit", "-qm", "one");
+			await step("first commit", 0);
+			writeFileSync(join(dir, "a.txt"), "c\n");
+			await step("modified tracked file", 1);
+			writeFileSync(join(dir, "a.txt"), "d\n");
+			await step("other tracked contents", 1);
+			git(dir, "checkout", "-q", "a.txt");
+			git(dir, "checkout", "-q", "--detach");
+			await step("detached HEAD on the same commit", 0);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
 	it("returns undefined outside a git work tree", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "pi-plan-execute-fp-"));
 		try {
